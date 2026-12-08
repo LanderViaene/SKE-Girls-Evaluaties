@@ -103,7 +103,7 @@ footer{text-align:center;color:#8a9bb0;font-size:11px;font-weight:700;letter-spa
 <section id="appPanel" class="panel hidden">
 <div class="topline"><div><div class="eyebrow">TRAINERSPLATFORM</div><h1>Dashboard</h1><p id="welcome">Ingelogd</p></div><div class="actions" style="margin-top:0"><button id="changePasswordToggle" class="secondary" type="button">Wachtwoord wijzigen</button><button id="logoutBtn" class="secondary">Uitloggen</button></div></div><section id="changePasswordPanel" class="admin-box hidden" style="margin-top:18px"><h3>Wachtwoord wijzigen</h3><p class="small-muted">Kies een nieuw persoonlijk wachtwoord van minstens 8 tekens.</p><form id="changePasswordForm"><label for="newAccountPassword">NIEUW WACHTWOORD</label><input id="newAccountPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Minstens 8 tekens"><label for="confirmAccountPassword">BEVESTIG NIEUW WACHTWOORD</label><input id="confirmAccountPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Herhaal je nieuwe wachtwoord"><div class="actions"><button id="changePasswordBtn" class="primary" type="submit">Wachtwoord opslaan</button><button id="cancelPasswordChange" class="secondary" type="button">Annuleren</button></div></form><div id="changePasswordNotice" class="notice hidden" role="status"></div></section>
 <div class="stats"><div class="stat"><span>Toegewezen speelsters</span><b id="playerCount">—</b></div><div class="stat"><span>Jouw rol</span><b id="coachRole" style="font-size:20px">—</b></div><div class="stat"><span>Ingevulde evaluaties</span><b id="completedEvalCount">—</b></div><div class="stat"><span>Speelsters zonder evaluatie</span><b id="missingEvalCount">—</b></div></div>
-<div id="adminTools" class="hidden" style="margin:18px 0;display:flex;gap:10px;flex-wrap:wrap"><button id="manageAssignmentsBtn" class="secondary" type="button">Coaches & speelsters beheren</button><button id="managePlayersBtn" class="secondary" type="button">CSV importeren</button><button id="exportAllEvaluationsBtn" class="secondary" type="button">Alle beoordelingen downloaden (PDF)</button></div>
+<div id="adminTools" class="hidden" style="margin:18px 0;display:flex;gap:10px;flex-wrap:wrap"><button id="manageAssignmentsBtn" class="secondary" type="button">Coaches & speelsters beheren</button><button id="managePlayersBtn" class="secondary" type="button">CSV importeren</button><button id="exportAllEvaluationsBtn" class="secondary" type="button">Alle beoordelingen downloaden (PDF)</button><button id="coachProgressBtn" class="secondary" type="button">Voortgang trainers</button></div><div id="coachProgressPanel" class="eval-wrap hidden"><div class="topline"><div><h2>Voortgang per trainer</h2><p>Bekijk per evaluatieperiode wie al een beoordeling heeft bewaard en welke speelsters nog ontbreken.</p></div><button id="closeCoachProgress" class="secondary" type="button">Sluiten</button></div><label for="coachProgressPeriod">EVALUATIEPERIODE</label><select id="coachProgressPeriod" style="width:100%;max-width:260px;padding:12px;border:1px solid var(--line);border-radius:9px;font-size:15px"></select><div id="coachProgressNotice" class="notice hidden"></div><div id="coachProgressList" class="admin-grid"></div></div>
 <div id="manageAssignmentsPanel" class="eval-wrap hidden"><div class="topline"><div><h2>Coaches & speelsters beheren</h2><p>Bekijk alle trainers en koppel per speelster één of meerdere coaches.</p></div><button id="closeAssignments" class="secondary" type="button">Sluiten</button></div><div class="admin-grid"><section class="admin-box"><h3>Coach toevoegen</h3><p class="small-muted">Maak een persoonlijke uitnodigingslink. Je stuurt die zelf door via WhatsApp of e-mail; er wordt geen e-mail verstuurd door Supabase.</p><form id="inviteCoachForm"><label for="newCoachName">NAAM COACH</label><input id="newCoachName" type="text" maxlength="100" required placeholder="Voornaam en familienaam"><label for="newCoachEmail">E-MAILADRES</label><input id="newCoachEmail" type="email" required placeholder="coach@voorbeeld.be"><button id="inviteCoachBtn" class="primary" type="submit">Maak uitnodigingslink</button></form><div id="inviteCoachNotice" class="notice hidden"></div><div id="inviteLinkBox" class="hidden"><label for="inviteLinkInput">PERSOONLIJKE UITNODIGINGSLINK</label><input id="inviteLinkInput" type="text" readonly><div class="actions"><button id="copyInviteLinkBtn" class="secondary" type="button">Kopieer link</button></div><p class="small-muted">Stuur deze link alleen naar de bedoelde coach. De link is persoonlijk en tijdelijk geldig.</p></div></section><section class="admin-box"><h3>Alle coaches</h3><div id="adminCoachList" class="admin-list">Coaches laden…</div></section><section class="admin-box"><h3>Speelster aan coaches koppelen</h3><label for="adminPlayerSelect">KIES SPEELSTER</label><select id="adminPlayerSelect" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;font-size:15px"></select><p class="small-muted">Vink alle trainers aan die deze speelster mogen evalueren.</p><div id="adminCoachChecks" class="admin-list"></div><div class="actions"><button id="saveAssignmentsBtn" class="primary" type="button">Koppelingen bewaren</button></div><div id="assignmentNotice" class="notice hidden"></div></section></div></div><div id="managePlayersPanel" class="eval-wrap hidden"><div class="topline"><div><h2>Speelsters beheren</h2><p>Voeg speelsters toe en wijs ze meteen toe aan één of meerdere trainers via een CSV-bestand.</p></div><button id="closeManagePlayers" class="secondary" type="button">Sluiten</button></div><div class="notice">Gebruik kolommen Speelster en Coach. Zet een speelster op meerdere rijen als ze aan meerdere trainers wordt toegewezen. Bestaande speelsters en koppelingen worden herkend. Er wordt niets verwijderd.</div><label for="playersCsv">KIES CSV-BESTAND</label><input id="playersCsv" type="file" accept=".csv,text/csv"><p id="playersCsvInfo">Nog geen bestand gekozen.</p><div class="actions"><button id="importPlayersBtn" class="primary" type="button" disabled>Importeer speelsters</button></div><div id="playersImportNotice" class="notice hidden"></div></div>
 <div class="topline" style="margin-top:24px"><div><h2 style="margin:0">Speelsters</h2><p id="playerInfo">De lijst wordt geladen…</p></div></div><div class="player-search"><input id="playerSearch" type="search" placeholder="Zoek een speelster…" aria-label="Zoek een speelster"></div><div id="playerList" class="list"></div>
 <div id="evaluationPanel" class="eval-wrap hidden"></div>
@@ -396,13 +396,86 @@ function renderEvolutionChart(rows){
  const legend=groups.map((group,index)=>'<span><i class="chart-dot" style="background:'+colors[index]+'"></i>'+group+'</span>').join('');
  return '<div class="evolution"><strong>Evolutie van de gemiddelde scores</strong><p class="small-muted">Gemiddelde score per onderdeel op 10, op basis van alle opgeslagen evaluaties.</p>'+svg+'<div class="chart-legend">'+legend+'</div></div>';
 }
+async function loadCoachProgress(){
+ const host=$("coachProgressList");
+ host.innerHTML="";
+ try{
+  if(!activeCoach||activeCoach.role!=="admin")throw new Error("Alleen de administrator kan de voortgang van trainers bekijken.");
+  const [coachResult,playerResult,linkResult,evaluationResult,contributorResult]=await Promise.all([
+   client.from("coaches").select("id,display_name,role").order("display_name"),
+   client.from("players").select("id,name").order("name"),
+   client.from("coach_players").select("player_id,coach_user_id"),
+   client.from("evaluations").select("id,player_id,coach_user_id,coach_name,Month,month,evaluation_date"),
+   client.from("evaluation_contributors").select("evaluation_id,coach_user_id,coach_name,saved_at")
+  ]);
+  if(coachResult.error)throw coachResult.error;
+  if(playerResult.error)throw playerResult.error;
+  if(linkResult.error)throw linkResult.error;
+  if(evaluationResult.error)throw evaluationResult.error;
+  const hasContributorTracking=!contributorResult.error;
+  const contributors=hasContributorTracking?(contributorResult.data||[]):[];
+  const coaches=coachResult.data||[],players=playerResult.data||[],links=linkResult.data||[],evaluations=evaluationResult.data||[];
+  const periods=[...new Set(evaluations.map(row=>String(row.Month||row.month||"").slice(0,7)).filter(p=>/^\\d{4}-(06|12)$/.test(p)))].sort().reverse();
+  const currentDate=new Date(),defaultPeriod=currentDate.getFullYear()+"-"+(currentDate.getMonth()>=6?"12":"06");
+  const select=$("coachProgressPeriod"),previous=select.value;
+  select.innerHTML="";
+  [...new Set([defaultPeriod,...periods])].sort().reverse().forEach(period=>{
+   const option=document.createElement("option");option.value=period;option.textContent=periodLabel(period);select.appendChild(option);
+  });
+  select.value=[...select.options].some(option=>option.value===previous)?previous:periods.includes(defaultPeriod)?defaultPeriod:(periods[0]||defaultPeriod);
+  const selectedPeriod=select.value;
+  coaches.forEach(coach=>{
+   const assignedIds=links.filter(link=>link.coach_user_id===coach.id).map(link=>link.player_id);
+   const assigned=assignedIds.map(id=>players.find(player=>player.id===id)).filter(Boolean);
+   const completed=[],notContributed=[],missing=[];
+   assigned.forEach(player=>{
+    const evaluation=evaluations.find(row=>row.player_id===player.id&&String(row.Month||row.month||"").slice(0,7)===selectedPeriod);
+    if(!evaluation){missing.push(player.name);return;}
+    const contributed=hasContributorTracking
+      ?contributors.some(item=>item.evaluation_id===evaluation.id&&item.coach_user_id===coach.id)
+      :evaluation.coach_user_id===coach.id;
+    if(contributed)completed.push(player.name);
+    else notContributed.push(player.name);
+   });
+   const card=document.createElement("section");card.className="admin-box";
+   const heading=document.createElement("h3");heading.textContent=coach.display_name+(coach.role==="admin"?" · Administrator":"");
+   const summary=document.createElement("p");summary.className="small-muted";
+   summary.textContent=completed.length+" van "+assigned.length+" speelsters afgerond · "+(missing.length+notContributed.length)+" openstaand";
+   const counts=document.createElement("div");counts.className="stats";counts.style.gridTemplateColumns="repeat(3,minmax(0,1fr))";counts.style.margin="12px 0";
+   [[completed.length,"Afgerond"],[notContributed.length,"Nog niet bewaard"],[missing.length,"Geen evaluatie"]].forEach(([count,label])=>{
+    const stat=document.createElement("div");stat.className="stat";stat.style.padding="12px";
+    const caption=document.createElement("span");caption.textContent=label;
+    const value=document.createElement("b");value.style.fontSize="22px";value.textContent=count;
+    stat.append(caption,value);counts.appendChild(stat);
+   });
+   card.append(heading,summary,counts);
+   const addList=(label,names)=>{
+    if(!names.length)return;
+    const p=document.createElement("p");p.className="small-muted";p.style.margin="7px 0";
+    const strong=document.createElement("strong");strong.textContent=label+": ";
+    p.append(strong,document.createTextNode(names.join(", ")));card.appendChild(p);
+   };
+   addList("Nog geen evaluatie",missing);
+   addList("Evaluatie bestaat, maar deze trainer heeft nog niet bewaard",notContributed);
+   if(!assigned.length){const empty=document.createElement("p");empty.className="small-muted";empty.textContent="Er zijn geen speelsters aan deze trainer toegewezen.";card.appendChild(empty);}
+   host.appendChild(card);
+  });
+  if(!coaches.length)host.textContent="Er zijn nog geen coaches geregistreerd.";
+  if(!hasContributorTracking){
+   message("coachProgressNotice","De tabel voor trainerbijdragen is nog niet beschikbaar. De voortgang toont daarom voorlopig alleen de oorspronkelijke trainer van een evaluatie. Voer evaluation-contributors.sql uit in Supabase voor een correcte registratie van elke trainer die een gedeelde evaluatie bewaart.",true);
+  }else{
+   message("coachProgressNotice","Een trainer telt als afgerond zodra die de gedeelde evaluatie zelf minstens één keer heeft bewaard. Een bestaande evaluatie zonder eigen bewaaractie blijft openstaand voor die trainer.");
+  }
+ }catch(error){message("coachProgressNotice","De voortgang kon niet worden geladen: "+error.message,true);}
+}
 async function loadEvaluationHistory(player){
  const box=$("historyBox");
  const {data:rows,error}=await client.from("evaluations").select("*").eq("player_id",player.id).order("evaluation_date",{ascending:false});
  if(error){box.innerHTML='<h3>Gedeelde beoordelingen</h3><p>Beoordelingsgeschiedenis kon niet worden geladen: '+escapeHtml(error.message)+'</p>';return}
  evaluationRows=rows||[];
  if(!evaluationRows.length){box.innerHTML='<h3>Gedeelde beoordelingen</h3><p>Er is nog geen gedeelde beoordeling voor deze speelster in deze periode.</p>';selectEvaluationPeriod($("evalMonth").value);return}
- box.innerHTML='<h3>Gedeelde beoordelingen ('+evaluationRows.length+')</h3>'+renderEvolutionChart(evaluationRows)+'<div id="historyList"></div>';
+ box.innerHTML='<div class="topline"><h3>Gedeelde beoordelingen ('+evaluationRows.length+')</h3><button type="button" class="secondary" id="prepareMeetingBtn">Gesprek voorbereiden</button></div>'+renderEvolutionChart(evaluationRows)+'<div id="historyList"></div>';
+ $("prepareMeetingBtn").addEventListener("click",()=>printPlayerMeetingReport(player,evaluationRows));
  const list=$("historyList");
  evaluationRows.forEach(row=>{
   const item=document.createElement("div");item.className="criterion";item.style.marginBottom="8px";
@@ -429,6 +502,36 @@ async function loadEvaluationHistory(player){
   list.appendChild(item);
  });
  selectEvaluationPeriod($("evalMonth").value);
+}
+function printPlayerMeetingReport(player,rows){
+ const ordered=[...(rows||[])].sort((a,b)=>String(b.evaluation_date||b.Month||b.month||"").localeCompare(String(a.evaluation_date||a.Month||a.month||"")));
+ const latest=ordered[0];
+ if(!latest){message("appNotice","Er is nog geen evaluatie om een gesprek mee voor te bereiden.",true);return;}
+ const previous=ordered[1]||null,scores=latest.scores||{};
+ const criteria=[];
+ Object.entries(CRITERIA).forEach(([group,items])=>items.forEach(item=>{
+  const value=Number(scores[group]?.[item]);
+  if(Number.isFinite(value)&&value>0)criteria.push({group,item,value});
+ }));
+ const strongest=[...criteria].sort((a,b)=>b.value-a.value).slice(0,3);
+ const development=[...criteria].sort((a,b)=>a.value-b.value).slice(0,3);
+ const average=(row,group)=>{
+  if(!row)return null;
+  const values=CRITERIA[group].map(item=>Number(row.scores?.[group]?.[item])||0);
+  return values.reduce((sum,value)=>sum+value,0)/values.length;
+ };
+ const fmt=value=>value===null?"—":value.toLocaleString("nl-BE",{minimumFractionDigits:1,maximumFractionDigits:1})+"/10";
+ const esc=escapeHtml;
+ const list=items=>items.length?items.map(item=>'<li><b>'+esc(item.item)+'</b> ('+esc(item.group)+'): '+item.value.toLocaleString("nl-BE",{minimumFractionDigits:1,maximumFractionDigits:1})+'/10</li>').join(""):'<li>Er zijn nog geen ingevulde scores beschikbaar.</li>';
+ const evolution=Object.keys(CRITERIA).map(group=>{
+  const current=average(latest,group),old=average(previous,group);
+  const change=old===null?"Geen vorige evaluatie om mee te vergelijken.":(current-old>0?"+":"")+(current-old).toLocaleString("nl-BE",{minimumFractionDigits:1,maximumFractionDigits:1})+" punten";
+  return '<tr><td>'+esc(group)+'</td><td>'+fmt(old)+'</td><td>'+fmt(current)+'</td><td>'+change+'</td></tr>';
+ }).join("");
+ const doc='<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>Gespreksvoorbereiding - '+esc(player.name)+'</title><style>@page{size:A4;margin:16mm}*{box-sizing:border-box}body{font:12px Arial,sans-serif;color:#17243a;margin:0}header{background:#123b70;color:white;padding:18px 22px;border-bottom:6px solid #f6c945}header h1{margin:0;font-size:22px}header p{margin:5px 0 0;color:#e6edf7}.meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}.meta div,.summary{background:#f1f5fa;padding:10px;border-radius:6px}h2{font-size:15px;color:#123b70;border-bottom:2px solid #f6c945;padding-bottom:5px;margin:18px 0 8px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:7px;border-bottom:1px solid #dce4ee}th{background:#f1f5fa}li{margin:6px 0}.notes{white-space:pre-wrap;min-height:22px;margin:6px 0 12px}.blank{height:48px;border-bottom:1px solid #cbd6e3}.footer{margin-top:20px;color:#66758a;font-size:10px}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body><header><h1>SKE GIRLS · GESPREKSVOORBEREIDING</h1><p>SK Eernegem · Vertrouwelijk spelersgesprek</p></header><div class="meta"><div><b>Speelster</b><br>'+esc(player.name)+'</div><div><b>Evaluatieperiode</b><br>'+esc(periodLabel(latest.Month||latest.month||""))+'</div><div><b>Evaluatiedatum</b><br>'+esc(latest.evaluation_date||"")+'</div><div><b>Gespeelde wedstrijden</b><br>'+esc(latest.matches??"—")+'</div></div><div class="summary"><b>Totaalscore:</b> '+(Number(latest.score_total)||0).toLocaleString("nl-BE",{maximumFractionDigits:1})+' / 430 ('+(Number(latest.score_percent)||0).toLocaleString("nl-BE",{maximumFractionDigits:1})+'%)</div><h2>Evolutie per onderdeel</h2><table><thead><tr><th>Onderdeel</th><th>Vorige evaluatie</th><th>Laatste evaluatie</th><th>Verschil</th></tr></thead><tbody>'+evolution+'</tbody></table><h2>Sterke punten</h2><ul>'+list(strongest)+'</ul><h2>Werkpunten om te bespreken</h2><ul>'+list(development)+'</ul><h2>Algemene beoordeling</h2><div class="notes">'+esc(latest.overall||"Niet ingevuld.")+'</div><h2>Conclusie</h2><div class="notes">'+esc(latest.conclusion||"Niet ingevuld.")+'</div><h2>Aandachtspunten</h2><div class="notes">'+esc(latest.attention_points||"Niet ingevuld.")+'</div><h2>Afspraken en opvolging</h2><p>Welke concrete afspraken maken we voor de volgende periode?</p><div class="blank"></div><div class="blank"></div><div class="blank"></div><p class="footer">SKE GIRLS · Gespreksvoorbereiding · '+esc(player.name)+'</p><script>window.onload=()=>window.print();<\\/script></body></html>';
+ const win=window.open("","_blank");
+ if(!win){alert("Sta pop-ups toe voor deze website om de gespreksvoorbereiding af te drukken of als PDF op te slaan.");return;}
+ win.document.open();win.document.write(doc);win.document.close();
 }
 function printEvaluation(row,player){
  const scores=row.scores||{};
@@ -693,7 +796,7 @@ $("managePlayersBtn").addEventListener("click",()=>{
   $("managePlayersPanel").scrollIntoView({behavior:"smooth",block:"start"});
 });
 $("manageAssignmentsBtn").addEventListener("click",openAdminManagement);
-$("exportAllEvaluationsBtn").addEventListener("click",()=>{
+$("coachProgressBtn").addEventListener("click",async()=>{\n if(!activeCoach||activeCoach.role!=="admin"){message("appNotice","Alleen de administrator kan de voortgang van trainers bekijken.",true);return;}\n $("coachProgressPanel").classList.remove("hidden");$("coachProgressPanel").scrollIntoView({behavior:"smooth",block:"start"});await loadCoachProgress();\n});\n$("closeCoachProgress").addEventListener("click",()=>$("coachProgressPanel").classList.add("hidden"));\n$("coachProgressPeriod").addEventListener("change",loadCoachProgress);\n$("exportAllEvaluationsBtn").addEventListener("click",()=>{
   if(!activeCoach||activeCoach.role!=="admin"){message("appNotice","Alleen de administrator kan alle beoordelingen downloaden.",true);return;}
   printAllEvaluations();
 });

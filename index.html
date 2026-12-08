@@ -102,8 +102,8 @@ async function showDashboard(session){
         const row=document.createElement("div");row.className="player";
         const name=document.createElement("div");name.className="player-name";name.textContent=p.name;
         const actions=document.createElement("div");actions.className="player-actions";
-        const view=document.createElement("button");view.type="button";view.className="secondary";view.textContent="Bekijken";view.addEventListener("click",()=>renderEvaluation(p));
-        const evaluate=document.createElement("button");evaluate.type="button";evaluate.className="secondary";evaluate.textContent="Evalueren";evaluate.addEventListener("click",()=>renderEvaluation(p));
+        const view=document.createElement("button");view.type="button";view.className="secondary";view.textContent="Bekijken";view.addEventListener("click",()=>renderEvaluation(p).then(()=> $("historyBox").scrollIntoView({behavior:"smooth",block:"start"})));
+        const evaluate=document.createElement("button");evaluate.type="button";evaluate.className="secondary";evaluate.textContent="Evalueren";evaluate.addEventListener("click",()=>renderEvaluation(p).then(()=> $("evalMonth").scrollIntoView({behavior:"smooth",block:"center"})));
         actions.append(view,evaluate);row.append(name,actions);playerList.appendChild(row);
       });
       if(!filtered.length){const empty=document.createElement("p");empty.textContent=normalized?"Geen speelsters gevonden.":"Er zijn nog geen speelsters beschikbaar.";playerList.appendChild(empty);}

@@ -41,7 +41,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:28px}
 <div class="topline"><div><div class="eyebrow">TRAINERSPLATFORM</div><h1>Dashboard</h1><p id="welcome">Ingelogd</p></div><button id="logoutBtn" class="secondary">Uitloggen</button></div>
 <div class="stats"><div class="stat"><span>Speelsters</span><b id="playerCount">—</b></div><div class="stat"><span>Jouw rol</span><b id="coachRole" style="font-size:20px">—</b></div></div>
 <div id="adminTools" class="hidden" style="margin:18px 0"><button id="managePlayersBtn" class="secondary" type="button">Speelsters beheren</button></div>
-<div id="managePlayersPanel" class="eval-wrap hidden"><div class="topline"><div><h2>Speelsters beheren</h2><p>Voeg een volledige spelerslijst in één keer toe via een CSV-bestand.</p></div><button id="closeManagePlayers" class="secondary" type="button">Sluiten</button></div><div class="notice">Gebruik een CSV-bestand uit Excel met één kolom met de namen van de speelsters. Bestaande namen worden automatisch overgeslagen. Deze import verwijdert geen bestaande speelsters of evaluaties.</div><label for="playersCsv">KIES CSV-BESTAND</label><input id="playersCsv" type="file" accept=".csv,text/csv"><p id="playersCsvInfo">Nog geen bestand gekozen.</p><div class="actions"><button id="importPlayersBtn" class="primary" type="button" disabled>Importeer speelsters</button></div><div id="playersImportNotice" class="notice hidden"></div></div>
+<div id="managePlayersPanel" class="eval-wrap hidden"><div class="topline"><div><h2>Speelsters beheren</h2><p>Voeg speelsters toe en wijs ze meteen toe aan één of meerdere trainers via een CSV-bestand.</p></div><button id="closeManagePlayers" class="secondary" type="button">Sluiten</button></div><div class="notice">Gebruik kolommen Speelster en Coach. Zet een speelster op meerdere rijen als ze aan meerdere trainers wordt toegewezen. Bestaande speelsters en koppelingen worden herkend. Er wordt niets verwijderd.</div><label for="playersCsv">KIES CSV-BESTAND</label><input id="playersCsv" type="file" accept=".csv,text/csv"><p id="playersCsvInfo">Nog geen bestand gekozen.</p><div class="actions"><button id="importPlayersBtn" class="primary" type="button" disabled>Importeer speelsters</button></div><div id="playersImportNotice" class="notice hidden"></div></div>
 <h2>Speelsters</h2><p id="playerInfo">De lijst wordt geladen…</p><div id="playerList" class="list"></div>
 <div id="evaluationPanel" class="eval-wrap hidden"></div>
 <div id="appNotice" class="notice hidden"></div>
@@ -59,7 +59,7 @@ const CRITERIA={
  "Mentaal":["Positieve ingesteldheid","Zelfkritiek/zelfanalyse","Winnaarstype","Verbale communicatie","Zelfvertrouwen","Zin voor initiatief","Enthousiasme","Werkkracht/inzet","Gedrag","Koelbloedigheid","Leiderschap","Progressiehonger","Teamgeest","Regelmaat","Durf/lef","Wilskracht/doorzettingsvermogen"],
  "Techniek":["Balvastheid/balbescherming","Wendbaarheid","Winnende duels","Basistechnieken 1ste aanpak LV","Traptechniek wreef RV","Traptechniek lob/voorzet RV","Traptechniek pass RV","Basistechnieken 1ste aanpak","Georiënteerde controle","Tackling gepast/ongepast","Inspeelpass","Algemeen balgevoel","Traptechniek wreef LV","Traptechniek lob/voorzet LV","Traptechniek pass LV"]
 };
-let activePlayer=null, activeCoach=null, activeCoachUserId=null, editingEvaluationId=null, evaluationRows=[], importedPlayerNames=[];
+let activePlayer=null, activeCoach=null, activeCoachUserId=null, editingEvaluationId=null, evaluationRows=[], importedPlayerRows=[];
 function message(id,text,error=false){const el=$(id);el.textContent=text;el.classList.remove("hidden","error");if(error)el.classList.add("error")}
 function showLogin(){appPanel.classList.add("hidden");loginPanel.classList.remove("hidden")}
 async function showDashboard(session){
@@ -95,52 +95,43 @@ async function showDashboard(session){
 function parsePlayerCsv(text){
  const lines=text.replace(/^\\uFEFF/,"").split(/\\r?\\n/).filter(line=>line.trim());
  if(!lines.length)return [];
- const first=lines[0];
- const delimiter=(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?";":",";
- const rows=lines.map(line=>{
-  const cells=[];let value="",quoted=false;
-  for(let i=0;i<line.length;i++){
-   const ch=line[i];
-   if(ch==='"'&&quoted&&line[i+1]==='"'){value+='"';i++}
-   else if(ch==='"')quoted=!quoted;
-   else if(ch===delimiter&&!quoted){cells.push(value.trim());value=""}
-   else value+=ch;
-  }
-  cells.push(value.trim());return cells;
- });
- let nameIndex=0;
- const header=rows[0].map(x=>x.toLowerCase().replace(/^"|"$/g,"").trim());
- const found=header.findIndex(x=>["naam","name","speelster","player","players"].includes(x));
- const start=found>=0?1:0;
- if(found>=0)nameIndex=found;
- return [...new Set(rows.slice(start).map(row=>(row[nameIndex]||"").replace(/^"|"$/g,"").trim()).filter(Boolean))];
+ const delimiter=(lines[0].match(/;/g)||[]).length>(lines[0].match(/,/g)||[]).length?";":",";
+ const rows=lines.map(line=>{const cells=[];let value="",quoted=false;for(let i=0;i<line.length;i++){const ch=line[i];if(ch==='"'&&quoted&&line[i+1]==='"'){value+='"';i++;}else if(ch==='"')quoted=!quoted;else if(ch===delimiter&&!quoted){cells.push(value.trim());value="";}else value+=ch;}cells.push(value.trim());return cells;});
+ const header=rows[0].map(x=>x.toLowerCase().trim());
+ const nameIndex=header.findIndex(x=>["naam","name","speelster","player","players"].includes(x));
+ const coachIndex=header.findIndex(x=>["coach","trainer","trainernaam"].includes(x));
+ const start=nameIndex>=0||coachIndex>=0?1:0;
+ return rows.slice(start).map(row=>({name:(row[nameIndex>=0?nameIndex:0]||"").trim(),coach:coachIndex>=0?(row[coachIndex]||"").trim():""})).filter(x=>x.name);
 }
 async function previewPlayerCsv(file){
- importedPlayerNames=[];
- if(!file){$("playersCsvInfo").textContent="Nog geen bestand gekozen.";$("importPlayersBtn").disabled=true;return}
- try{
-  importedPlayerNames=parsePlayerCsv(await file.text());
-  $("playersCsvInfo").textContent=importedPlayerNames.length+" namen gevonden in het bestand.";
-  $("importPlayersBtn").disabled=importedPlayerNames.length===0;
- }catch(e){$("playersCsvInfo").textContent="Het bestand kon niet worden gelezen: "+e.message;$("importPlayersBtn").disabled=true}
+ importedPlayerRows=[];
+ if(!file){$("playersCsvInfo").textContent="Nog geen bestand gekozen.";$("importPlayersBtn").disabled=true;return;}
+ try{importedPlayerRows=parsePlayerCsv(await file.text());$("playersCsvInfo").textContent=importedPlayerRows.length+" rijen gevonden.";$("importPlayersBtn").disabled=importedPlayerRows.length===0;}
+ catch(e){$("playersCsvInfo").textContent="Het bestand kon niet worden gelezen: "+e.message;$("importPlayersBtn").disabled=true;}
 }
 async function importPlayers(){
  const btn=$("importPlayersBtn");btn.disabled=true;btn.textContent="Bezig met importeren…";
  try{
   if(!activeCoach||activeCoach.role!=="admin")throw new Error("Alleen de beheerder kan speelsters importeren.");
-  if(!importedPlayerNames.length)throw new Error("Kies eerst een geldig CSV-bestand.");
-  const {data:existing,error:readError}=await client.from("players").select("name");
-  if(readError)throw readError;
-  const known=new Set((existing||[]).map(p=>String(p.name||"").trim().toLocaleLowerCase("nl-BE")));
-  const fresh=importedPlayerNames.filter(name=>!known.has(name.toLocaleLowerCase("nl-BE")));
-  if(!fresh.length){message("playersImportNotice","Alle namen uit dit bestand bestaan al. Er zijn geen dubbele speelsters toegevoegd.");return}
-  const {error}=await client.from("players").insert(fresh.map(name=>({name})));
-  if(error)throw error;
-  message("playersImportNotice",fresh.length+" nieuwe speelsters toegevoegd. "+(importedPlayerNames.length-fresh.length)+" bestaande namen overgeslagen.");
-  $("playersCsv").value="";importedPlayerNames=[];$("playersCsvInfo").textContent="Import voltooid.";
+  if(!importedPlayerRows.length)throw new Error("Kies eerst een geldig CSV-bestand.");
+  const {data:existing,error:readError}=await client.from("players").select("id,name");if(readError)throw readError;
+  const knownPlayers=new Map((existing||[]).map(p=>[String(p.name||"").trim().toLocaleLowerCase("nl-BE"),p]));
+  const fresh=[...new Set(importedPlayerRows.map(r=>r.name).filter(n=>!knownPlayers.has(n.toLocaleLowerCase("nl-BE"))))];
+  if(fresh.length){const {error}=await client.from("players").insert(fresh.map(name=>({name})));if(error)throw error;}
+  const {data:players,error:playerError}=await client.from("players").select("id,name");if(playerError)throw playerError;
+  const playerMap=new Map((players||[]).map(p=>[String(p.name||"").trim().toLocaleLowerCase("nl-BE"),p]));
+  const {data:coaches,error:coachError}=await client.from("coaches").select("id,display_name");if(coachError)throw coachError;
+  const coachMap=new Map((coaches||[]).map(x=>[String(x.display_name||"").trim().toLocaleLowerCase("nl-BE"),x]));
+  const {data:links,error:linkError}=await client.from("coach_players").select("player_id,coach_user_id");if(linkError)throw linkError;
+  const existingLinks=new Set((links||[]).map(x=>x.player_id+"|"+x.coach_user_id)),pending=new Map(),unknown=new Set();
+  importedPlayerRows.forEach(row=>{if(!row.coach)return;const p=playerMap.get(row.name.toLocaleLowerCase("nl-BE")),coach=coachMap.get(row.coach.toLocaleLowerCase("nl-BE"));if(!coach){unknown.add(row.coach);return;}const key=p.id+"|"+coach.id;if(!existingLinks.has(key)){pending.set(key,{player_id:p.id,coach_user_id:coach.id});existingLinks.add(key);}});
+  if(unknown.size)throw new Error("Onbekende coachnaam/namen: "+[...unknown].join(", ")+". Controleer de namen in de kolom Coach.");
+  if(pending.size){const {error}=await client.from("coach_players").insert([...pending.values()]);if(error)throw error;}
+  message("playersImportNotice",fresh.length+" nieuwe speelsters toegevoegd. "+pending.size+" nieuwe coachkoppelingen aangemaakt. Bestaande namen en koppelingen overgeslagen.");
+  $("playersCsv").value="";importedPlayerRows=[];$("playersCsvInfo").textContent="Import voltooid.";
   await showDashboard({user:{id:activeCoachUserId,email:""}});
- }catch(e){message("playersImportNotice","Importeren mislukt: "+e.message,true)}
- finally{btn.disabled=importedPlayerNames.length===0;btn.textContent="Importeer speelsters"}
+ }catch(e){message("playersImportNotice","Importeren mislukt: "+e.message,true);}
+ finally{btn.disabled=importedPlayerRows.length===0;btn.textContent="Importeer speelsters";}
 }
 
 async function renderEvaluation(player){
@@ -177,8 +168,8 @@ async function renderEvaluation(player){
 }
 async function loadEvaluationHistory(player){
  const box=$("historyBox");
- const {data:rows,error}=await client.from("evaluations").select("*").eq("player_id",player.id).eq("coach_user_id",activeCoachUserId).order("evaluation_date",{ascending:false});
- if(error){box.innerHTML='<h3>Jouw eerdere beoordelingen</h3><p>Beoordelingsgeschiedenis kon niet worden geladen: '+escapeHtml(error.message)+'</p>';return}
+ const {data:rows,error}=await client.from("evaluations").select("*").eq("player_id",player.id).order("evaluation_date",{ascending:false});
+ if(error){box.innerHTML='<h3>Gedeelde beoordelingen</h3><p>Beoordelingsgeschiedenis kon niet worden geladen: '+escapeHtml(error.message)+'</p>';return}
  evaluationRows=rows||[];
  if(!evaluationRows.length){box.innerHTML='<h3>Jouw eerdere beoordelingen</h3><p>Je hebt deze speelster nog niet geëvalueerd.</p>';selectEvaluationPeriod($("evalMonth").value);return}
  box.innerHTML='<h3>Jouw eerdere beoordelingen ('+evaluationRows.length+')</h3><div id="historyList"></div>';
@@ -278,12 +269,13 @@ async function saveEvaluation(){
   const payload={player_id:activePlayer.id,coach_user_id:activeCoachUserId,coach_name:activeCoach.display_name,"Month":month,evaluation_date:$("evalDate").value,matches:Number($("evalMatches").value)||0,scores,score_total:total,score_percent:Number((total/430*100).toFixed(2)),overall:$("evalOverall").value,conclusion:$("evalConclusion").value,attention_points:$("evalAttention").value};
   let result;
   if(!editingEvaluationId){
-   const {data:existing,error:lookupError}=await client.from("evaluations").select("id").eq("player_id",activePlayer.id).eq("coach_user_id",activeCoachUserId).eq("Month",month).maybeSingle();
+   const {data:existing,error:lookupError}=await client.from("evaluations").select("id").eq("player_id",activePlayer.id).eq("Month",month).maybeSingle();
    if(lookupError)throw lookupError;
    if(existing)editingEvaluationId=existing.id;
   }
   if(editingEvaluationId){
-   result=await client.from("evaluations").update(payload).eq("id",editingEvaluationId).eq("coach_user_id",activeCoachUserId);
+   const updatePayload={...payload};delete updatePayload.coach_user_id;
+   result=await client.from("evaluations").update(updatePayload).eq("id",editingEvaluationId);
   }else{
    result=await client.from("evaluations").insert(payload);
   }

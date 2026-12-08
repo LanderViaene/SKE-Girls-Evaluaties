@@ -88,9 +88,10 @@ async function showDashboard(session){
   }catch(e){message("appNotice",e.message,true);$("playerInfo").textContent="Controleer de toegangsrechten (RLS) in Supabase indien nodig."}
 }
 
-function renderEvaluation(player){
+async function renderEvaluation(player){
  activePlayer=player; const panel=$("evaluationPanel");panel.classList.remove("hidden");
  let html='<div class="topline"><div><div class="eyebrow">NIEUWE BEOORDELING</div><h2>'+escapeHtml(player.name)+'</h2></div><button type="button" class="secondary" id="closeEval">Sluiten</button></div>';
+ html+='<div id="historyBox" class="eval-text"><h3>Eerdere beoordelingen</h3><p>Opgeslagen beoordelingen worden geladen…</p></div>';
  html+='<div class="eval-meta"><div><label>MAAND</label><input id="evalMonth" type="month" required></div><div><label>DATUM</label><input id="evalDate" type="date" required></div><div><label>GESPEELDE WEDSTRIJDEN</label><input id="evalMatches" type="number" min="0" step="1" value="0" required></div></div>';
  Object.entries(CRITERIA).forEach(([group,items])=>{html+='<section class="category"><h3>'+group+' <small id="sub-'+group+'"></small></h3><div class="criteria">';
  items.forEach((item,i)=>{const id='s'+Object.keys(CRITERIA).indexOf(group)+'_'+i;html+='<div class="criterion"><label for="'+id+'">'+escapeHtml(item)+'</label><div class="scoreline"><input id="'+id+'" class="score-input" type="number" min="0" max="10" step="0.5" value="0" data-group="'+group+'" data-criterion="'+escapeHtml(item)+'"><span class="stars" id="stars-'+id+'">★★★★★</span></div></div>'});
@@ -103,6 +104,44 @@ function renderEvaluation(player){
  const date=new Date();$("evalMonth").value=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0");$("evalDate").value=date.toISOString().slice(0,10);
  panel.querySelectorAll(".score-input").forEach(input=>input.addEventListener("input",()=>{const v=Math.max(0,Math.min(10,Number(input.value)||0));const n=Math.round(v/2);$("stars-"+input.id).innerHTML="★★★★★".split("").map((s,i)=>'<span class="'+(i<n?'on':'')+'">'+s+'</span>').join("");updateTotals()}));
  $("saveEval").addEventListener("click",saveEvaluation);updateTotals();
+ await loadEvaluationHistory(player);
+}
+async function loadEvaluationHistory(player){
+ const box=$("historyBox");
+ const {data:rows,error}=await client.from("evaluations").select("*").eq("player_id",player.id).order("evaluation_date",{ascending:false});
+ if(error){box.innerHTML='<h3>Eerdere beoordelingen</h3><p>Beoordelingsgeschiedenis kon niet worden geladen: '+escapeHtml(error.message)+'</p>';return}
+ if(!rows||!rows.length){box.innerHTML='<h3>Eerdere beoordelingen</h3><p>Er zijn nog geen opgeslagen beoordelingen voor deze speelster.</p>';return}
+ box.innerHTML='<h3>Eerdere beoordelingen ('+rows.length+')</h3><div id="historyList"></div>';
+ const list=$("historyList");
+ rows.forEach(row=>{
+  const item=document.createElement("div");item.className="criterion";item.style.marginBottom="8px";
+  const month=row.Month||row.month||"Maand niet ingevuld";
+  const date=row.evaluation_date||"";
+  const title=document.createElement("strong");title.textContent=month+" · "+date+" · "+(row.score_total??"—")+"/430";
+  const open=document.createElement("button");open.type="button";open.className="secondary";open.style.marginLeft="10px";open.textContent="Bekijken";
+  open.addEventListener("click",()=>loadEvaluationIntoForm(row));
+  item.append(title,open);list.appendChild(item);
+ });
+}
+function loadEvaluationIntoForm(row){
+ const scores=row.scores||{};
+ document.querySelectorAll(".score-input").forEach(input=>{
+  const group=input.dataset.group,criterion=input.dataset.criterion;
+  const value=scores[group]&&scores[group][criterion]!==undefined?scores[group][criterion]:0;
+  input.value=value;
+  const stars=Math.round((Number(value)||0)/2);
+  $("stars-"+input.id).innerHTML="★★★★★".split("").map((s,i)=>'<span class="'+(i<stars?'on':'')+'">'+s+'</span>').join("");
+ });
+ const month=row.Month||row.month||"";
+ if(month)$("evalMonth").value=String(month).slice(0,7);
+ $("evalDate").value=row.evaluation_date||"";
+ $("evalMatches").value=row.matches??0;
+ $("evalOverall").value=row.overall||"";
+ $("evalConclusion").value=row.conclusion||"";
+ $("evalAttention").value=row.attention_points||"";
+ updateTotals();
+ $("saveEval").textContent="Bewaar als nieuwe beoordeling";
+ message("saveNotice","Je bekijkt nu een eerder opgeslagen beoordeling. De oorspronkelijke beoordeling blijft behouden.");
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
 function collectScores(){
@@ -121,7 +160,7 @@ async function saveEvaluation(){
   const scores=collectScores();let total=0;Object.values(scores).forEach(group=>Object.values(group).forEach(v=>total+=v));
   const month=$("evalMonth").value;const payload={player_id:activePlayer.id,coach_user_id:(await client.auth.getUser()).data.user.id,coach_name:activeCoach.display_name,"Month":month,evaluation_date:$("evalDate").value,matches:Number($("evalMatches").value)||0,scores,score_total:total,score_percent:Number((total/430*100).toFixed(2)),overall:$("evalOverall").value,conclusion:$("evalConclusion").value,attention_points:$("evalAttention").value};
   const {error}=await client.from("evaluations").insert(payload);if(error)throw error;
-  message("saveNotice","Beoordeling van "+activePlayer.name+" werd bewaard.");btn.textContent="Bewaard";
+  message("saveNotice","Beoordeling van "+activePlayer.name+" werd bewaard.");btn.textContent="Bewaard";await loadEvaluationHistory(activePlayer);
  }catch(e){message("saveNotice","Bewaren mislukt: "+e.message,true);btn.disabled=false;btn.textContent="Bewaar beoordeling"}
 }
 

@@ -83,6 +83,19 @@ function isInviteCallback(){
   const queryParams=new URLSearchParams(window.location.search);
   return hashParams.get("type")==="invite" || queryParams.get("invite")==="1";
 }
+function isPasswordRecoveryCallback(){
+  const hashParams=new URLSearchParams(window.location.hash.replace(/^#/,""));
+  const queryParams=new URLSearchParams(window.location.search);
+  return hashParams.get("type")==="recovery" || queryParams.get("type")==="recovery" || queryParams.get("recovery")==="1";
+}
+async function showPasswordRecovery(session){
+  await showDashboard(session);
+  $("changePasswordPanel").classList.remove("hidden");
+  $("changePasswordNotice").classList.remove("hidden");
+  $("changePasswordNotice").classList.remove("error");
+  $("changePasswordNotice").textContent="Je hebt een wachtwoordherstellink gebruikt. Kies hieronder je nieuwe wachtwoord en bevestig het.";
+  $("newAccountPassword").focus();
+}
 function showInvitePassword(){
   inviteFlowActive=true;
   loginPanel.classList.add("hidden");appPanel.classList.add("hidden");
@@ -535,15 +548,11 @@ async function init(){
   client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   const {data:{session}}=await client.auth.getSession();
   if(session && isInviteCallback()) showInvitePassword();
+  else if(session && isPasswordRecoveryCallback()) await showPasswordRecovery(session);
   else if(session) await showDashboard(session);
   client.auth.onAuthStateChange(async(event,session)=>{
     if(session && (inviteFlowActive || isInviteCallback())) showInvitePassword();
-    else if(session && event==="PASSWORD_RECOVERY"){
-      await showDashboard(session);
-      $("changePasswordPanel").classList.remove("hidden");
-      message("changePasswordNotice","Kies hieronder je nieuwe wachtwoord en bevestig het.");
-      $("newAccountPassword").focus();
-    }
+    else if(session && (isPasswordRecoveryCallback() || event==="PASSWORD_RECOVERY")) await showPasswordRecovery(session);
     else if(session) showDashboard(session);
     else showLogin();
   });

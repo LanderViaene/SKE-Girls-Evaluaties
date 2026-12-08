@@ -57,7 +57,7 @@ const CRITERIA={
  "Mentaal":["Positieve ingesteldheid","Zelfkritiek/zelfanalyse","Winnaarstype","Verbale communicatie","Zelfvertrouwen","Zin voor initiatief","Enthousiasme","Werkkracht/inzet","Gedrag","Koelbloedigheid","Leiderschap","Progressiehonger","Teamgeest","Regelmaat","Durf/lef","Wilskracht/doorzettingsvermogen"],
  "Techniek":["Balvastheid/balbescherming","Wendbaarheid","Winnende duels","Basistechnieken 1ste aanpak LV","Traptechniek wreef RV","Traptechniek lob/voorzet RV","Traptechniek pass RV","Basistechnieken 1ste aanpak","Georiënteerde controle","Tackling gepast/ongepast","Inspeelpass","Algemeen balgevoel","Traptechniek wreef LV","Traptechniek lob/voorzet LV","Traptechniek pass LV"]
 };
-let activePlayer=null, activeCoach=null;
+let activePlayer=null, activeCoach=null, editingEvaluationId=null;
 function message(id,text,error=false){const el=$(id);el.textContent=text;el.classList.remove("hidden","error");if(error)el.classList.add("error")}
 function showLogin(){appPanel.classList.add("hidden");loginPanel.classList.remove("hidden")}
 async function showDashboard(session){
@@ -89,7 +89,7 @@ async function showDashboard(session){
 }
 
 async function renderEvaluation(player){
- activePlayer=player; const panel=$("evaluationPanel");panel.classList.remove("hidden");
+ activePlayer=player; editingEvaluationId=null; const panel=$("evaluationPanel");panel.classList.remove("hidden");
  let html='<div class="topline"><div><div class="eyebrow">NIEUWE BEOORDELING</div><h2>'+escapeHtml(player.name)+'</h2></div><button type="button" class="secondary" id="closeEval">Sluiten</button></div>';
  html+='<div id="historyBox" class="eval-text"><h3>Eerdere beoordelingen</h3><p>Opgeslagen beoordelingen worden geladen…</p></div>';
  html+='<div class="eval-meta"><div><label>MAAND</label><input id="evalMonth" type="month" required></div><div><label>DATUM</label><input id="evalDate" type="date" required></div><div><label>GESPEELDE WEDSTRIJDEN</label><input id="evalMatches" type="number" min="0" step="1" value="0" required></div></div>';
@@ -140,7 +140,8 @@ function loadEvaluationIntoForm(row){
  $("evalConclusion").value=row.conclusion||"";
  $("evalAttention").value=row.attention_points||"";
  updateTotals();
- $("saveEval").textContent="Bewaar als nieuwe beoordeling";
+ editingEvaluationId=row.id;
+ $("saveEval").textContent="Wijzigingen bewaren";
  message("saveNotice","Je bekijkt nu een eerder opgeslagen beoordeling. De oorspronkelijke beoordeling blijft behouden.");
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
@@ -159,9 +160,18 @@ async function saveEvaluation(){
  try{
   const scores=collectScores();let total=0;Object.values(scores).forEach(group=>Object.values(group).forEach(v=>total+=v));
   const month=$("evalMonth").value;const payload={player_id:activePlayer.id,coach_user_id:(await client.auth.getUser()).data.user.id,coach_name:activeCoach.display_name,"Month":month,evaluation_date:$("evalDate").value,matches:Number($("evalMatches").value)||0,scores,score_total:total,score_percent:Number((total/430*100).toFixed(2)),overall:$("evalOverall").value,conclusion:$("evalConclusion").value,attention_points:$("evalAttention").value};
-  const {error}=await client.from("evaluations").insert(payload);if(error)throw error;
-  message("saveNotice","Beoordeling van "+activePlayer.name+" werd bewaard.");btn.textContent="Bewaard";await loadEvaluationHistory(activePlayer);
- }catch(e){message("saveNotice","Bewaren mislukt: "+e.message,true);btn.disabled=false;btn.textContent="Bewaar beoordeling"}
+  let result;
+  if(editingEvaluationId){
+   result=await client.from("evaluations").update(payload).eq("id",editingEvaluationId).eq("coach_user_id",payload.coach_user_id);
+  }else{
+   result=await client.from("evaluations").insert(payload);
+  }
+  if(result.error)throw result.error;
+  const wasUpdate=!!editingEvaluationId;
+  message("saveNotice",wasUpdate?"Wijzigingen aan de beoordeling van "+activePlayer.name+" werden bewaard.":"Beoordeling van "+activePlayer.name+" werd bewaard.");
+  btn.textContent="Bewaard";btn.disabled=false;
+  await loadEvaluationHistory(activePlayer);
+ }catch(e){message("saveNotice","Bewaren mislukt: "+e.message,true);btn.disabled=false;btn.textContent=editingEvaluationId?"Wijzigingen bewaren":"Bewaar beoordeling"}
 }
 
 async function init(){

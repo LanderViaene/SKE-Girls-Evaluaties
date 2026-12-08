@@ -47,7 +47,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:28px}
 <section id="appPanel" class="panel hidden">
 <div class="topline"><div><div class="eyebrow">TRAINERSPLATFORM</div><h1>Dashboard</h1><p id="welcome">Ingelogd</p></div><button id="logoutBtn" class="secondary">Uitloggen</button></div>
 <div class="stats"><div class="stat"><span>Speelsters</span><b id="playerCount">—</b></div><div class="stat"><span>Jouw rol</span><b id="coachRole" style="font-size:20px">—</b></div></div>
-<div id="adminTools" class="hidden" style="margin:18px 0;display:flex;gap:10px;flex-wrap:wrap"><button id="manageAssignmentsBtn" class="secondary" type="button">Coaches & speelsters beheren</button><button id="managePlayersBtn" class="secondary" type="button">CSV importeren</button></div>
+<div id="adminTools" class="hidden" style="margin:18px 0;display:flex;gap:10px;flex-wrap:wrap"><button id="manageAssignmentsBtn" class="secondary" type="button">Coaches & speelsters beheren</button><button id="managePlayersBtn" class="secondary" type="button">CSV importeren</button><button id="exportAllEvaluationsBtn" class="secondary" type="button">Alle beoordelingen downloaden (PDF)</button></div>
 <div id="manageAssignmentsPanel" class="eval-wrap hidden"><div class="topline"><div><h2>Coaches & speelsters beheren</h2><p>Bekijk alle trainers en koppel per speelster één of meerdere coaches.</p></div><button id="closeAssignments" class="secondary" type="button">Sluiten</button></div><div class="admin-grid"><section class="admin-box"><h3>Coach toevoegen</h3><p class="small-muted">Maak een coachaccount aan. De trainer ontvangt een e-mailuitnodiging om het account te activeren.</p><form id="inviteCoachForm"><label for="newCoachName">NAAM COACH</label><input id="newCoachName" type="text" maxlength="100" required placeholder="Voornaam en familienaam"><label for="newCoachEmail">E-MAILADRES</label><input id="newCoachEmail" type="email" required placeholder="coach@voorbeeld.be"><button id="inviteCoachBtn" class="primary" type="submit">Coach uitnodigen</button></form><div id="inviteCoachNotice" class="notice hidden"></div></section><section class="admin-box"><h3>Alle coaches</h3><div id="adminCoachList" class="admin-list">Coaches laden…</div></section><section class="admin-box"><h3>Speelster aan coaches koppelen</h3><label for="adminPlayerSelect">KIES SPEELSTER</label><select id="adminPlayerSelect" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;font-size:15px"></select><p class="small-muted">Vink alle trainers aan die deze speelster mogen evalueren.</p><div id="adminCoachChecks" class="admin-list"></div><div class="actions"><button id="saveAssignmentsBtn" class="primary" type="button">Koppelingen bewaren</button></div><div id="assignmentNotice" class="notice hidden"></div></section></div></div><div id="managePlayersPanel" class="eval-wrap hidden"><div class="topline"><div><h2>Speelsters beheren</h2><p>Voeg speelsters toe en wijs ze meteen toe aan één of meerdere trainers via een CSV-bestand.</p></div><button id="closeManagePlayers" class="secondary" type="button">Sluiten</button></div><div class="notice">Gebruik kolommen Speelster en Coach. Zet een speelster op meerdere rijen als ze aan meerdere trainers wordt toegewezen. Bestaande speelsters en koppelingen worden herkend. Er wordt niets verwijderd.</div><label for="playersCsv">KIES CSV-BESTAND</label><input id="playersCsv" type="file" accept=".csv,text/csv"><p id="playersCsvInfo">Nog geen bestand gekozen.</p><div class="actions"><button id="importPlayersBtn" class="primary" type="button" disabled>Importeer speelsters</button></div><div id="playersImportNotice" class="notice hidden"></div></div>
 <div class="topline" style="margin-top:24px"><div><h2 style="margin:0">Speelsters</h2><p id="playerInfo">De lijst wordt geladen…</p></div></div><div class="player-search"><input id="playerSearch" type="search" placeholder="Zoek een speelster…" aria-label="Zoek een speelster"></div><div id="playerList" class="list"></div>
 <div id="evaluationPanel" class="eval-wrap hidden"></div>
@@ -309,6 +309,47 @@ function printEvaluation(row,player){
  if(!win){alert("Sta pop-ups toe voor deze website om het PDF-rapport af te drukken.");return}
  win.document.open();win.document.write(doc);win.document.close();
 }
+
+async function printAllEvaluations(){
+ const btn=$("exportAllEvaluationsBtn");btn.disabled=true;btn.textContent="Rapport samenstellen…";
+ try{
+  if(!activeCoach||activeCoach.role!=="admin")throw new Error("Alleen de administrator kan alle beoordelingen downloaden.");
+  const [p,e,c]=await Promise.all([
+   client.from("players").select("id,name").order("name"),
+   client.from("evaluations").select("*").order("evaluation_date",{ascending:false}),
+   client.from("evaluation_contributors").select("evaluation_id,coach_name,coach_user_id,saved_at").order("saved_at",{ascending:true})
+  ]);
+  if(p.error)throw p.error;if(e.error)throw e.error;if(c.error)throw new Error("Trainerregistratie is nog niet geactiveerd. Voer eerst het SQL-bestand evaluation-contributors.sql uit in Supabase. Details: "+c.error.message);
+  const players=p.data||[], rows=e.data||[], contributors=c.data||[];
+  if(!rows.length)throw new Error("Er zijn nog geen beoordelingen om te downloaden.");
+  const playerMap=new Map(players.map(x=>[x.id,x]));
+  const byEvaluation=new Map();
+  contributors.forEach(x=>{if(!byEvaluation.has(x.evaluation_id))byEvaluation.set(x.evaluation_id,[]);byEvaluation.get(x.evaluation_id).push(x.coach_name)});
+  const esc=escapeHtml;
+  const reports=rows.map(row=>{
+   const player=playerMap.get(row.player_id);if(!player)return "";
+   const names=[...new Set(byEvaluation.get(row.id)||[])];
+   if(!names.length&&row.coach_name)names.push(row.coach_name+" (oorspronkelijke trainer; historische wijzigingen niet geregistreerd)");
+   const scores=row.scores||{};
+   const groups=Object.entries(CRITERIA).map(([group,items])=>{
+    const subtotal=items.reduce((sum,item)=>sum+(Number(scores[group]?.[item])||0),0);
+    return '<h3>'+esc(group)+' — '+subtotal.toLocaleString("nl-BE",{maximumFractionDigits:1})+' / '+(items.length*10)+'</h3><table><thead><tr><th>Beoordelingscriterium</th><th>Score</th></tr></thead><tbody>'+
+     items.map(item=>'<tr><td>'+esc(item)+'</td><td class="score">'+(Number(scores[group]?.[item])||0).toLocaleString("nl-BE",{maximumFractionDigits:1})+' / 10</td></tr>').join("")+
+     '</tbody></table>';
+   }).join("");
+   const total=Number(row.score_total)||0;
+   return '<article class="report"><header><h1>SKE GIRLS · SPEELSTEREVALUATIE</h1><p>SK Eernegem · Trainersrapport</p></header>'+
+    '<div class="meta"><div><b>Speelster</b><br>'+esc(player.name)+'</div><div><b>Periode</b><br>'+esc(periodLabel(row.Month||row.month||""))+'</div><div><b>Trainer(s) die bewaard hebben</b><br>'+esc(names.join(", ")||"Niet geregistreerd")+'</div><div><b>Evaluatiedatum</b><br>'+esc(row.evaluation_date||"")+'</div><div><b>Gespeelde wedstrijden</b><br>'+esc(row.matches??"—")+'</div></div>'+
+    '<div class="summary"><b>TOTAALSCORE: '+total.toLocaleString("nl-BE",{maximumFractionDigits:1})+' / 430 · '+(Number(row.score_percent)||0).toLocaleString("nl-BE",{maximumFractionDigits:1})+'%</b></div>'+
+    groups+'<h3>Overall</h3><p class="notes">'+esc(row.overall||"—")+'</p><h3>Conclusie</h3><p class="notes">'+esc(row.conclusion||"—")+'</p><h3>Aandachtspunten</h3><p class="notes">'+esc(row.attention_points||"—")+'</p></article>';
+  }).join("");
+  const win=window.open("","_blank");if(!win)throw new Error("Sta pop-ups toe voor deze website om het PDF-rapport te maken.");
+  win.document.open();win.document.write('<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>SKE Girls — alle beoordelingen</title><style>@page{size:A4;margin:14mm}*{box-sizing:border-box}body{font:11px Arial,sans-serif;color:#17243a;margin:0}.report{page-break-after:always;break-after:page}.report:last-child{page-break-after:auto}header{background:#123b70;color:white;padding:14px 18px;border-bottom:5px solid #f6c945}header h1{font-size:19px;margin:0}header p{color:#e6edf7;margin:4px 0 0}.meta{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px 0}.meta div,.summary{background:#f1f5fa;padding:8px;border-radius:5px}h3{font-size:13px;color:#123b70;border-bottom:2px solid #f6c945;padding-bottom:4px;margin:12px 0 6px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:4px 6px;border-bottom:1px solid #dce4ee}th{background:#f1f5fa}.score{text-align:right;width:80px}.summary{margin:12px 0;font-size:13px}.notes{white-space:pre-wrap;margin:5px 0 10px}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}header{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body>'+reports+'<script>window.onload=()=>window.print();<\/script></body></html>');
+  win.document.close();
+ }catch(err){message("appNotice","PDF-export mislukt: "+err.message,true);}
+ finally{btn.disabled=false;btn.textContent="Alle beoordelingen downloaden (PDF)";}
+}
+
 function periodLabel(value){const v=String(value||"").slice(0,7);return v.endsWith("-12")?"December "+v.slice(0,4):v.endsWith("-06")?"Juni "+v.slice(0,4):v}
 function selectEvaluationPeriod(period){
  if(!period)return;
@@ -408,6 +449,12 @@ async function saveEvaluation(){
     editingEvaluationId=inserted.id;
    }
   }
+  // Leg vast welke trainer deze gedeelde evaluatie heeft bewaard of aangepast.
+  const {error:contributorError}=await client.from("evaluation_contributors").upsert(
+   {evaluation_id:editingEvaluationId,coach_user_id:activeCoachUserId,coach_name:activeCoach.display_name,saved_at:new Date().toISOString()},
+   {onConflict:"evaluation_id,coach_user_id"}
+  );
+  if(contributorError)console.warn("Trainerregistratie kon niet worden opgeslagen:",contributorError.message);
   message("saveNotice",wasUpdate?"Wijzigingen aan de gedeelde beoordeling van "+activePlayer.name+" werden bewaard.":"Beoordeling van "+activePlayer.name+" werd bewaard.");
   btn.textContent="Bewaard";btn.disabled=false;
   await loadEvaluationHistory(activePlayer);
@@ -435,6 +482,7 @@ $("loginForm").addEventListener("submit",async e=>{
 $("logoutBtn").addEventListener("click",async()=>{if(client)await client.auth.signOut()});
 $("managePlayersBtn").addEventListener("click",()=>{$("managePlayersPanel").classList.remove("hidden");$("managePlayersPanel").scrollIntoView({behavior:"smooth",block:"start"})});
 $("manageAssignmentsBtn").addEventListener("click",openAdminManagement);
+$("exportAllEvaluationsBtn").addEventListener("click",printAllEvaluations);
 $("inviteCoachForm").addEventListener("submit",inviteNewCoach);
 $("closeAssignments").addEventListener("click",()=>$("manageAssignmentsPanel").classList.add("hidden"));
 $("adminPlayerSelect").addEventListener("change",renderAdminCoachChecks);

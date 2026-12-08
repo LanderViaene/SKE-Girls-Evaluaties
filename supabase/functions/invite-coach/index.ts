@@ -57,18 +57,25 @@ Deno.serve(async (req: Request) => {
     if (!displayName || displayName.length > 100) return json({ error: "Vul een geldige coachnaam in (maximaal 100 tekens)." }, 400);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return json({ error: "Vul een geldig e-mailadres in." }, 400);
 
-    const { data: invitation, error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(email, {
-      data: { display_name: displayName },
-      ...(redirectTo ? { redirectTo } : {}),
+    // Maak een uitnodigingslink aan zonder een e-mail te versturen.
+    const { data: invitation, error: inviteError } = await adminClient.auth.admin.generateLink({
+      type: "invite",
+      email,
+      options: {
+        data: { display_name: displayName },
+        ...(redirectTo ? { redirectTo } : {}),
+      },
     });
     if (inviteError) return json({ error: inviteError.message }, 400);
     if (!invitation.user) return json({ error: "Supabase heeft geen gebruikersaccount teruggegeven." }, 500);
+    const actionLink = invitation.properties?.action_link;
+    if (!actionLink) return json({ error: "Supabase heeft geen bruikbare uitnodigingslink teruggegeven." }, 500);
 
-    const { error: profileError } = await adminClient.from("coaches").insert({
+    const { error: profileError } = await adminClient.from("coaches").upsert({
       id: invitation.user.id,
       display_name: displayName,
       role: "coach",
-    });
+    }, { onConflict: "id" });
     if (profileError) {
       return json({
         error: "De uitnodiging is verstuurd, maar het coachprofiel kon niet worden aangemaakt: " + profileError.message,
@@ -76,7 +83,7 @@ Deno.serve(async (req: Request) => {
       }, 500);
     }
 
-    return json({ success: true, email, display_name: displayName });
+    return json({ success: true, email, display_name: displayName, action_link: actionLink });
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : "Onbekende fout." }, 500);
   }

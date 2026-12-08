@@ -23,7 +23,7 @@ button:disabled{opacity:.55;cursor:not-allowed}.notice{padding:12px;border-radiu
 .stat{background:#f5f8fc;padding:18px;border-radius:12px}.stat b{display:block;font-size:28px;color:var(--blue)}
 .list{margin-top:18px;border-top:1px solid var(--line)}.player{padding:12px 4px;border-bottom:1px solid var(--line)}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:28px}
-.player{display:flex;justify-content:space-between;align-items:center;gap:12px}.player button{padding:8px 12px}.eval-wrap{margin-top:24px;border-top:2px solid var(--line);padding-top:22px}.eval-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.eval-meta label{margin:8px 0 5px}.eval-meta input{padding:10px}.category{margin-top:20px}.category h3{color:var(--blue);border-bottom:2px solid var(--yellow);padding-bottom:8px}.criteria{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.criterion{padding:10px;background:#f6f8fb;border-radius:10px}.criterion label{margin:0 0 6px;letter-spacing:0;font-size:13px}.scoreline{display:flex;align-items:center;gap:10px}.scoreline input{width:78px;padding:8px}.stars{color:#d5dce5;letter-spacing:2px;font-size:19px}.stars .on{color:#e6ad16}.eval-text{margin-top:14px}.eval-text textarea{width:100%;min-height:75px;border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit}.totals{background:#eef4fb;padding:14px;border-radius:10px;margin-top:18px;font-weight:bold}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.player{display:flex;justify-content:space-between;align-items:center;gap:12px}.player button{padding:8px 12px}.eval-wrap{margin-top:24px;border-top:2px solid var(--line);padding-top:22px}.eval-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.eval-meta label{margin:8px 0 5px}.eval-meta input{padding:10px}.category{margin-top:20px}.category h3{color:var(--blue);border-bottom:2px solid var(--yellow);padding-bottom:8px}.criteria{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.criterion{padding:10px;background:#f6f8fb;border-radius:10px}.criterion label{margin:0 0 6px;letter-spacing:0;font-size:13px}.scoreline{display:flex;align-items:center;gap:10px}.scoreline input{width:78px;padding:8px}.stars{display:inline-flex;gap:2px}.star-btn{background:transparent;color:#d5dce5;padding:0 1px;font-size:21px;line-height:1;cursor:pointer}.star-btn.on{color:#e6ad16}.star-btn:focus-visible{outline:2px solid var(--blue);border-radius:3px}.eval-text{margin-top:14px}.eval-text textarea{width:100%;min-height:75px;border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit}.totals{background:#eef4fb;padding:14px;border-radius:10px;margin-top:18px;font-weight:bold}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 </style>
 </head>
 <body>
@@ -94,7 +94,7 @@ async function renderEvaluation(player){
  html+='<div id="historyBox" class="eval-text"><h3>Eerdere beoordelingen</h3><p>Opgeslagen beoordelingen worden geladen…</p></div>';
  html+='<div class="eval-meta"><div><label>EVALUATIEPERIODE</label><select id="evalMonth" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;font-size:16px"><option value="">Kies december of juni</option></select></div><div><label>DATUM</label><input id="evalDate" type="date" required></div><div><label>GESPEELDE WEDSTRIJDEN</label><input id="evalMatches" type="number" min="0" step="1" value="0" required></div></div>';
  Object.entries(CRITERIA).forEach(([group,items])=>{html+='<section class="category"><h3>'+group+' <small id="sub-'+group+'"></small></h3><div class="criteria">';
- items.forEach((item,i)=>{const id='s'+Object.keys(CRITERIA).indexOf(group)+'_'+i;html+='<div class="criterion"><label for="'+id+'">'+escapeHtml(item)+'</label><div class="scoreline"><input id="'+id+'" class="score-input" type="number" min="0" max="10" step="0.5" value="0" data-group="'+group+'" data-criterion="'+escapeHtml(item)+'"><span class="stars" id="stars-'+id+'">★★★★★</span></div></div>'});
+ items.forEach((item,i)=>{const id='s'+Object.keys(CRITERIA).indexOf(group)+'_'+i;html+='<div class="criterion"><label for="'+id+'">'+escapeHtml(item)+'</label><div class="scoreline"><input id="'+id+'" class="score-input" type="number" min="0" max="10" step="0.5" value="0" data-group="'+group+'" data-criterion="'+escapeHtml(item)+'"><span class="stars" id="stars-'+id+'" role="group" aria-label="Geef score voor '+escapeHtml(item)+'"><button type="button" class="star-btn" data-score="2" aria-label="2 punten">★</button><button type="button" class="star-btn" data-score="4" aria-label="4 punten">★</button><button type="button" class="star-btn" data-score="6" aria-label="6 punten">★</button><button type="button" class="star-btn" data-score="8" aria-label="8 punten">★</button><button type="button" class="star-btn" data-score="10" aria-label="10 punten">★</button></span></div></div>'});
  html+='</div></section>'});
  html+='<div class="totals" id="evalTotals">Totaal: 0 / 430 · 0%</div>';
  html+='<div class="eval-text"><label for="evalOverall">OVERALL</label><textarea id="evalOverall" placeholder="Algemene beoordeling…"></textarea></div><div class="eval-text"><label for="evalConclusion">CONCLUSIE</label><textarea id="evalConclusion" placeholder="Conclusie…"></textarea></div><div class="eval-text"><label for="evalAttention">AANDACHTSPUNTEN</label><textarea id="evalAttention" placeholder="Werkpunten voor de komende periode…"></textarea></div>';
@@ -106,7 +106,8 @@ async function renderEvaluation(player){
  $("evalMonth").value=(date.getMonth()>=6?year+"-12":year+"-06");
  $("evalDate").value=date.toISOString().slice(0,10);
  $("evalMonth").addEventListener("change",()=>selectEvaluationPeriod($("evalMonth").value));
- panel.querySelectorAll(".score-input").forEach(input=>input.addEventListener("input",()=>{const v=Math.max(0,Math.min(10,Number(input.value)||0));const n=Math.round(v/2);$("stars-"+input.id).innerHTML="★★★★★".split("").map((s,i)=>'<span class="'+(i<n?'on':'')+'">'+s+'</span>').join("");updateTotals()}));
+ panel.querySelectorAll(".score-input").forEach(input=>input.addEventListener("input",()=>{updateStars(input);updateTotals()}));
+ panel.querySelectorAll(".star-btn").forEach(star=>star.addEventListener("click",()=>{const input=star.closest(".scoreline").querySelector(".score-input");input.value=star.dataset.score;updateStars(input);updateTotals()}));
  $("saveEval").addEventListener("click",saveEvaluation);updateTotals();
  await loadEvaluationHistory(player);
 }
@@ -135,7 +136,7 @@ function selectEvaluationPeriod(period){
  const existing=evaluationRows.find(r=>String(r.Month||r.month||"").slice(0,7)===period);
  if(existing){loadEvaluationIntoForm(existing);message("saveNotice","Deze periode bestaat al. Je kunt de bestaande evaluatie aanpassen.");return}
  editingEvaluationId=null;
- document.querySelectorAll(".score-input").forEach(input=>{input.value=0;$("stars-"+input.id).innerHTML="★★★★★"});
+ document.querySelectorAll(".score-input").forEach(input=>{input.value=0;updateStars(input)});
  $("evalMatches").value=0;$("evalOverall").value="";$("evalConclusion").value="";$("evalAttention").value="";
  $("saveEval").textContent="Bewaar beoordeling";$("evalTotals").textContent="Totaal: 0 / 430 · 0%";
  updateTotals();
@@ -148,8 +149,7 @@ function loadEvaluationIntoForm(row){
   const group=input.dataset.group,criterion=input.dataset.criterion;
   const value=scores[group]&&scores[group][criterion]!==undefined?scores[group][criterion]:0;
   input.value=value;
-  const stars=Math.round((Number(value)||0)/2);
-  $("stars-"+input.id).innerHTML="★★★★★".split("").map((s,i)=>'<span class="'+(i<stars?'on':'')+'">'+s+'</span>').join("");
+  updateStars(input);
  });
  const month=row.Month||row.month||"";
  if(month)$("evalMonth").value=String(month).slice(0,7);
@@ -162,6 +162,14 @@ function loadEvaluationIntoForm(row){
  editingEvaluationId=row.id;
  $("saveEval").textContent="Wijzigingen bewaren";
  message("saveNotice","Je bekijkt nu een eerder opgeslagen beoordeling. De oorspronkelijke beoordeling blijft behouden.");
+}
+function updateStars(input){
+ const value=Math.max(0,Math.min(10,Number(input.value)||0));
+ $("stars-"+input.id).querySelectorAll(".star-btn").forEach(btn=>{
+  const active=Number(btn.dataset.score)<=value;
+  btn.classList.toggle("on",active);
+  btn.setAttribute("aria-pressed",active?"true":"false");
+ });
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
 function collectScores(){

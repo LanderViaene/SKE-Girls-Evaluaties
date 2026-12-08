@@ -308,6 +308,7 @@ function switchAdminTab(tab){
 }
 async function openAdminManagement(){
  if(!activeCoach||activeCoach.role!=="admin"){message("appNotice","Alleen de administrator kan coaches en speelsters beheren.",true);return;}
+ $("manageAssignmentsPanel").hidden = false;
  $("manageAssignmentsPanel").classList.remove("hidden");
  document.querySelector(".workspace-grid").classList.add("hidden");
  $("manageAssignmentsPanel").scrollIntoView({behavior:"smooth",block:"start"});
@@ -1020,7 +1021,7 @@ $("copyInviteLinkBtn").addEventListener("click",async()=>{
  try{await navigator.clipboard.writeText(input.value);$("copyInviteLinkBtn").textContent="Link gekopieerd";}
  catch(e){input.focus();input.select();message("inviteCoachNotice","Selecteer de link en kopieer die met Ctrl+C.");}
 });
-$("closeAssignments").addEventListener("click",()=>{$("manageAssignmentsPanel").classList.add("hidden");document.querySelector(".workspace-grid").classList.remove("hidden");});
+$("closeAssignments").addEventListener("click",()=>{$("manageAssignmentsPanel").hidden=true;$("manageAssignmentsPanel").classList.add("hidden");document.querySelector(".workspace-grid").classList.remove("hidden");});
 $("adminCoachSelect").addEventListener("change",renderAdminPlayerChecks);
 $("saveAssignmentsBtn").addEventListener("click",saveAdminAssignments);
 $("closeManagePlayers").addEventListener("click",()=>switchAdminTab("coaches"));

@@ -57,7 +57,7 @@ const CRITERIA={
  "Mentaal":["Positieve ingesteldheid","Zelfkritiek/zelfanalyse","Winnaarstype","Verbale communicatie","Zelfvertrouwen","Zin voor initiatief","Enthousiasme","Werkkracht/inzet","Gedrag","Koelbloedigheid","Leiderschap","Progressiehonger","Teamgeest","Regelmaat","Durf/lef","Wilskracht/doorzettingsvermogen"],
  "Techniek":["Balvastheid/balbescherming","Wendbaarheid","Winnende duels","Basistechnieken 1ste aanpak LV","Traptechniek wreef RV","Traptechniek lob/voorzet RV","Traptechniek pass RV","Basistechnieken 1ste aanpak","Georiënteerde controle","Tackling gepast/ongepast","Inspeelpass","Algemeen balgevoel","Traptechniek wreef LV","Traptechniek lob/voorzet LV","Traptechniek pass LV"]
 };
-let activePlayer=null, activeCoach=null, editingEvaluationId=null;
+let activePlayer=null, activeCoach=null, activeCoachUserId=null, editingEvaluationId=null, evaluationRows=[];
 function message(id,text,error=false){const el=$(id);el.textContent=text;el.classList.remove("hidden","error");if(error)el.classList.add("error")}
 function showLogin(){appPanel.classList.add("hidden");loginPanel.classList.remove("hidden")}
 async function showDashboard(session){
@@ -68,7 +68,7 @@ async function showDashboard(session){
     const {data:coach,error:coachError}=await client.from("coaches").select("display_name,role").eq("id",session.user.id).maybeSingle();
     if(coachError) throw new Error("Coachprofiel kon niet worden opgehaald: "+coachError.message);
     if(!coach){throw new Error("Er is geen coachprofiel gekoppeld aan dit account. Laat de beheerder je toevoegen aan de tabel coaches.");}
-    activeCoach=coach; $("welcome").textContent="Welkom, "+coach.display_name;
+    activeCoach=coach; activeCoachUserId=session.user.id; $("welcome").textContent="Welkom, "+coach.display_name;
     $("coachRole").textContent=coach.role||"coach";
     let query=client.from("players").select("id,name").order("name");
     if(coach.role!=="admin"){
@@ -90,9 +90,9 @@ async function showDashboard(session){
 
 async function renderEvaluation(player){
  activePlayer=player; editingEvaluationId=null; const panel=$("evaluationPanel");panel.classList.remove("hidden");
- let html='<div class="topline"><div><div class="eyebrow">NIEUWE BEOORDELING</div><h2>'+escapeHtml(player.name)+'</h2></div><button type="button" class="secondary" id="closeEval">Sluiten</button></div>';
+ let html='<div class="topline"><div><div class="eyebrow">DECEMBER- OF JUNIEVALUATIE</div><h2>'+escapeHtml(player.name)+'</h2></div><button type="button" class="secondary" id="closeEval">Sluiten</button></div>';
  html+='<div id="historyBox" class="eval-text"><h3>Eerdere beoordelingen</h3><p>Opgeslagen beoordelingen worden geladen…</p></div>';
- html+='<div class="eval-meta"><div><label>MAAND</label><input id="evalMonth" type="month" required></div><div><label>DATUM</label><input id="evalDate" type="date" required></div><div><label>GESPEELDE WEDSTRIJDEN</label><input id="evalMatches" type="number" min="0" step="1" value="0" required></div></div>';
+ html+='<div class="eval-meta"><div><label>EVALUATIEPERIODE</label><select id="evalMonth" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;font-size:16px"><option value="">Kies december of juni</option></select></div><div><label>DATUM</label><input id="evalDate" type="date" required></div><div><label>GESPEELDE WEDSTRIJDEN</label><input id="evalMatches" type="number" min="0" step="1" value="0" required></div></div>';
  Object.entries(CRITERIA).forEach(([group,items])=>{html+='<section class="category"><h3>'+group+' <small id="sub-'+group+'"></small></h3><div class="criteria">';
  items.forEach((item,i)=>{const id='s'+Object.keys(CRITERIA).indexOf(group)+'_'+i;html+='<div class="criterion"><label for="'+id+'">'+escapeHtml(item)+'</label><div class="scoreline"><input id="'+id+'" class="score-input" type="number" min="0" max="10" step="0.5" value="0" data-group="'+group+'" data-criterion="'+escapeHtml(item)+'"><span class="stars" id="stars-'+id+'">★★★★★</span></div></div>'});
  html+='</div></section>'});
@@ -101,27 +101,46 @@ async function renderEvaluation(player){
  html+='<div class="actions"><button type="button" class="primary" id="saveEval">Bewaar beoordeling</button></div><div id="saveNotice" class="notice hidden"></div>';
  panel.innerHTML=html; panel.scrollIntoView({behavior:"smooth",block:"start"});
  $("closeEval").addEventListener("click",()=>panel.classList.add("hidden"));
- const date=new Date();$("evalMonth").value=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0");$("evalDate").value=date.toISOString().slice(0,10);
+ const date=new Date(); const year=date.getFullYear(); 
+ [year-1,year,year+1].forEach(y=>{["06","12"].forEach(m=>{const o=document.createElement("option");o.value=y+"-"+m;o.textContent=(m==="12"?"December ":"Juni ")+y;$("evalMonth").appendChild(o)})});
+ $("evalMonth").value=(date.getMonth()>=6?year+"-12":year+"-06");
+ $("evalDate").value=date.toISOString().slice(0,10);
+ $("evalMonth").addEventListener("change",()=>selectEvaluationPeriod($("evalMonth").value));
  panel.querySelectorAll(".score-input").forEach(input=>input.addEventListener("input",()=>{const v=Math.max(0,Math.min(10,Number(input.value)||0));const n=Math.round(v/2);$("stars-"+input.id).innerHTML="★★★★★".split("").map((s,i)=>'<span class="'+(i<n?'on':'')+'">'+s+'</span>').join("");updateTotals()}));
  $("saveEval").addEventListener("click",saveEvaluation);updateTotals();
  await loadEvaluationHistory(player);
 }
 async function loadEvaluationHistory(player){
  const box=$("historyBox");
- const {data:rows,error}=await client.from("evaluations").select("*").eq("player_id",player.id).order("evaluation_date",{ascending:false});
- if(error){box.innerHTML='<h3>Eerdere beoordelingen</h3><p>Beoordelingsgeschiedenis kon niet worden geladen: '+escapeHtml(error.message)+'</p>';return}
- if(!rows||!rows.length){box.innerHTML='<h3>Eerdere beoordelingen</h3><p>Er zijn nog geen opgeslagen beoordelingen voor deze speelster.</p>';return}
- box.innerHTML='<h3>Eerdere beoordelingen ('+rows.length+')</h3><div id="historyList"></div>';
+ const {data:rows,error}=await client.from("evaluations").select("*").eq("player_id",player.id).eq("coach_user_id",activeCoachUserId).order("evaluation_date",{ascending:false});
+ if(error){box.innerHTML='<h3>Jouw eerdere beoordelingen</h3><p>Beoordelingsgeschiedenis kon niet worden geladen: '+escapeHtml(error.message)+'</p>';return}
+ evaluationRows=rows||[];
+ if(!evaluationRows.length){box.innerHTML='<h3>Jouw eerdere beoordelingen</h3><p>Je hebt deze speelster nog niet geëvalueerd.</p>';selectEvaluationPeriod($("evalMonth").value);return}
+ box.innerHTML='<h3>Jouw eerdere beoordelingen ('+evaluationRows.length+')</h3><div id="historyList"></div>';
  const list=$("historyList");
- rows.forEach(row=>{
+ evaluationRows.forEach(row=>{
   const item=document.createElement("div");item.className="criterion";item.style.marginBottom="8px";
   const month=row.Month||row.month||"Maand niet ingevuld";
   const date=row.evaluation_date||"";
-  const title=document.createElement("strong");title.textContent=month+" · "+date+" · "+(row.score_total??"—")+"/430";
+  const title=document.createElement("strong");title.textContent=periodLabel(month)+" · "+date+" · "+(row.score_total??"—")+"/430";
   const open=document.createElement("button");open.type="button";open.className="secondary";open.style.marginLeft="10px";open.textContent="Bekijken";
   open.addEventListener("click",()=>loadEvaluationIntoForm(row));
   item.append(title,open);list.appendChild(item);
  });
+ selectEvaluationPeriod($("evalMonth").value);
+}
+function periodLabel(value){const v=String(value||"").slice(0,7);return v.endsWith("-12")?"December "+v.slice(0,4):v.endsWith("-06")?"Juni "+v.slice(0,4):v}
+function selectEvaluationPeriod(period){
+ if(!period)return;
+ const existing=evaluationRows.find(r=>String(r.Month||r.month||"").slice(0,7)===period);
+ if(existing){loadEvaluationIntoForm(existing);message("saveNotice","Deze periode bestaat al. Je kunt de bestaande evaluatie aanpassen.");return}
+ editingEvaluationId=null;
+ document.querySelectorAll(".score-input").forEach(input=>{input.value=0;$("stars-"+input.id).innerHTML="★★★★★"});
+ $("evalMatches").value=0;$("evalOverall").value="";$("evalConclusion").value="";$("evalAttention").value="";
+ $("saveEval").textContent="Bewaar beoordeling";$("evalTotals").textContent="Totaal: 0 / 430 · 0%";
+ updateTotals();
+ const now=new Date();$("evalDate").value=period+"-"+(period.endsWith("-06")?"30":"31");
+ $("saveNotice").classList.add("hidden");
 }
 function loadEvaluationIntoForm(row){
  const scores=row.scores||{};
@@ -159,10 +178,17 @@ async function saveEvaluation(){
  const btn=$("saveEval");btn.disabled=true;btn.textContent="Bezig met bewaren…";
  try{
   const scores=collectScores();let total=0;Object.values(scores).forEach(group=>Object.values(group).forEach(v=>total+=v));
-  const month=$("evalMonth").value;const payload={player_id:activePlayer.id,coach_user_id:(await client.auth.getUser()).data.user.id,coach_name:activeCoach.display_name,"Month":month,evaluation_date:$("evalDate").value,matches:Number($("evalMatches").value)||0,scores,score_total:total,score_percent:Number((total/430*100).toFixed(2)),overall:$("evalOverall").value,conclusion:$("evalConclusion").value,attention_points:$("evalAttention").value};
+  const month=$("evalMonth").value;
+  if(!month || !/(06|12)$/.test(month))throw new Error("Kies als evaluatieperiode december of juni.");
+  const payload={player_id:activePlayer.id,coach_user_id:activeCoachUserId,coach_name:activeCoach.display_name,"Month":month,evaluation_date:$("evalDate").value,matches:Number($("evalMatches").value)||0,scores,score_total:total,score_percent:Number((total/430*100).toFixed(2)),overall:$("evalOverall").value,conclusion:$("evalConclusion").value,attention_points:$("evalAttention").value};
   let result;
+  if(!editingEvaluationId){
+   const {data:existing,error:lookupError}=await client.from("evaluations").select("id").eq("player_id",activePlayer.id).eq("coach_user_id",activeCoachUserId).eq("Month",month).maybeSingle();
+   if(lookupError)throw lookupError;
+   if(existing)editingEvaluationId=existing.id;
+  }
   if(editingEvaluationId){
-   result=await client.from("evaluations").update(payload).eq("id",editingEvaluationId).eq("coach_user_id",payload.coach_user_id);
+   result=await client.from("evaluations").update(payload).eq("id",editingEvaluationId).eq("coach_user_id",activeCoachUserId);
   }else{
    result=await client.from("evaluations").insert(payload);
   }

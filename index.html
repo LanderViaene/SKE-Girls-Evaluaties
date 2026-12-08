@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SKE Girls – Trainersplatform</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--blue:#123b70;--yellow:#f6c945;--ink:#17243a;--muted:#66758a;--bg:#f3f6fa;--line:#dce4ee}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Arial,sans-serif}
+header{background:var(--blue);color:white;padding:18px 24px;display:flex;align-items:center;gap:14px}
+.crest{background:var(--yellow);color:var(--blue);font-weight:900;padding:12px;border-radius:10px}
+header strong{display:block;letter-spacing:1px}header small{opacity:.8;letter-spacing:1.5px}
+main{max-width:980px;margin:36px auto;padding:0 18px}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:26px;box-shadow:0 8px 26px #102b4b0d}
+.login{max-width:430px;margin:50px auto}.eyebrow{color:var(--muted);font-size:12px;font-weight:bold;letter-spacing:1.5px}
+h1{margin:6px 0 8px;font-size:26px}p{color:var(--muted)}label{display:block;font-size:12px;font-weight:bold;letter-spacing:1px;margin:18px 0 6px}
+input{width:100%;padding:13px;border:1px solid var(--line);border-radius:9px;font-size:16px}
+button{border:0;border-radius:9px;padding:13px 18px;font-size:15px;font-weight:bold;cursor:pointer}
+.primary{background:var(--yellow);color:var(--blue);width:100%;margin-top:20px}.secondary{background:#eaf0f7;color:var(--blue)}
+button:disabled{opacity:.55;cursor:not-allowed}.notice{padding:12px;border-radius:9px;margin-top:16px;background:#fff5d8;color:#654d00;white-space:pre-wrap}.error{background:#fff0f0;color:#9b2424}.hidden{display:none!important}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:22px 0}
+.stat{background:#f5f8fc;padding:18px;border-radius:12px}.stat b{display:block;font-size:28px;color:var(--blue)}
+.list{margin-top:18px;border-top:1px solid var(--line)}.player{padding:12px 4px;border-bottom:1px solid var(--line)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:28px}
+</style>
+</head>
+<body>
+<header><div class="crest">SKE</div><div><strong>SKE GIRLS</strong><small>TRAINERSPLATFORM · EVALUATIES</small></div></header>
+<main>
+<section id="loginPanel" class="panel login">
+<div class="eyebrow">S.K. EERNEGEM</div><h1>Welkom terug</h1><p>Meld je aan om speelsters te evalueren.</p>
+<form id="loginForm">
+<label for="email">E-MAILADRES</label><input id="email" type="email" autocomplete="username" required placeholder="jouw e-mailadres">
+<label for="password">WACHTWOORD</label><input id="password" type="password" autocomplete="current-password" required placeholder="Wachtwoord">
+<button class="primary" id="loginBtn" type="submit">Inloggen</button>
+</form><div id="loginNotice" class="notice hidden" role="status"></div>
+</section>
+<section id="appPanel" class="panel hidden">
+<div class="topline"><div><div class="eyebrow">TRAINERSPLATFORM</div><h1>Dashboard</h1><p id="welcome">Ingelogd</p></div><button id="logoutBtn" class="secondary">Uitloggen</button></div>
+<div class="stats"><div class="stat"><span>Speelsters</span><b id="playerCount">—</b></div><div class="stat"><span>Jouw rol</span><b id="coachRole" style="font-size:20px">—</b></div></div>
+<h2>Speelsters</h2><p id="playerInfo">De lijst wordt geladen…</p><div id="playerList" class="list"></div>
+<div id="appNotice" class="notice hidden"></div>
+</section>
+</main><footer>SKE GIRLS EERNEGEM · INTERN TRAINERSPLATFORM</footer>
+<script>
+(() => {
+const SUPABASE_URL = "https://egmpmsibonrnwjztdeit.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Itn2k7O3GWlOIgC75lRxhA_EO7MeBZQ";
+const $ = id => document.getElementById(id);
+const loginPanel=$("loginPanel"), appPanel=$("appPanel");
+let client=null;
+function message(id,text,error=false){const el=$(id);el.textContent=text;el.classList.remove("hidden","error");if(error)el.classList.add("error")}
+function showLogin(){appPanel.classList.add("hidden");loginPanel.classList.remove("hidden")}
+async function showDashboard(session){
+  if(!session){showLogin();return}
+  loginPanel.classList.add("hidden");appPanel.classList.remove("hidden");
+  $("welcome").textContent="Aangemeld als "+(session.user.email||"coach");
+  try{
+    const {data:coach,error:coachError}=await client.from("coaches").select("display_name,role").eq("id",session.user.id).maybeSingle();
+    if(coachError) throw new Error("Coachprofiel kon niet worden opgehaald: "+coachError.message);
+    if(!coach){throw new Error("Er is geen coachprofiel gekoppeld aan dit account. Laat de beheerder je toevoegen aan de tabel coaches.");}
+    $("welcome").textContent="Welkom, "+coach.display_name;
+    $("coachRole").textContent=coach.role||"coach";
+    let query=client.from("players").select("id,name").order("name");
+    if(coach.role!=="admin"){
+      const {data:links,error:linkError}=await client.from("coach_players").select("player_id").eq("coach_user_id",session.user.id);
+      if(linkError) throw new Error("Toegewezen speelsters konden niet worden opgehaald: "+linkError.message);
+      const ids=(links||[]).map(x=>x.player_id);
+      if(!ids.length){$("playerCount").textContent="0";$("playerInfo").textContent="Er zijn nog geen speelsters aan jou toegewezen.";return}
+      query=query.in("id",ids);
+    }
+    const {data:players,error}=await query;
+    if(error) throw new Error("Speelsters konden niet worden opgehaald: "+error.message);
+    $("playerCount").textContent=(players||[]).length;
+    $("playerInfo").textContent=(players||[]).length+" speelsters beschikbaar.";
+    $("playerList").innerHTML="";
+    (players||[]).forEach(p=>{const row=document.createElement("div");row.className="player";row.textContent=p.name; $("playerList").appendChild(row)});
+    if(!(players||[]).length)$("playerInfo").textContent="Er zijn nog geen speelsters beschikbaar voor dit account.";
+  }catch(e){message("appNotice",e.message,true);$("playerInfo").textContent="Controleer de toegangsrechten (RLS) in Supabase indien nodig."}
+}
+async function init(){
+  if(!window.supabase){message("loginNotice","De beveiligde databankbibliotheek kon niet laden. Controleer je internetverbinding en vernieuw de pagina.",true);$("loginBtn").disabled=true;return}
+  client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  const {data:{session}}=await client.auth.getSession();
+  if(session) await showDashboard(session);
+  client.auth.onAuthStateChange((_event,session)=>{if(session)showDashboard(session);else showLogin()});
+}
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  $("loginBtn").disabled=true;$("loginBtn").textContent="Bezig met aanmelden…";
+  $("loginNotice").classList.add("hidden");
+  if(!client){message("loginNotice","De verbinding met de databank is nog niet klaar. Vernieuw de pagina.",true)}
+  else{
+    const {error}=await client.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+    if(error)message("loginNotice","Aanmelden mislukt: "+error.message,true);
+  }
+  $("loginBtn").disabled=false;$("loginBtn").textContent="Inloggen";
+});
+$("logoutBtn").addEventListener("click",async()=>{if(client)await client.auth.signOut()});
+init();
+})();
+</script>
+</body></html>

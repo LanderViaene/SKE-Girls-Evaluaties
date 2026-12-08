@@ -12,35 +12,43 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
+  let stage = "omgeving controleren";
   try {
     const url = Deno.env.get("SUPABASE_URL");
     const anon = Deno.env.get("SUPABASE_ANON_KEY");
     const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!url || !anon || !service) return json({ error: "Supabase mist een vereiste omgevingsvariabele." }, 500);
 
+    stage = "sessie controleren";
     const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
     if (!jwt) return json({ error: "Je moet aangemeld zijn." }, 401);
     const caller = createClient(url, anon, { global: { headers: { Authorization: `Bearer ${jwt}` } }, auth: { persistSession: false, autoRefreshToken: false } });
     const { data: userData, error: authError } = await caller.auth.getUser(jwt);
     if (authError || !userData.user) return json({ error: "Je sessie is ongeldig. Meld opnieuw aan." }, 401);
 
+    stage = "administrator controleren";
     const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: profile, error: profileError } = await admin.from("coaches").select("role").eq("id", userData.user.id).maybeSingle();
     if (profileError) throw profileError;
     if (profile?.role !== "admin") return json({ error: "Alleen een administrator mag records verwijderen." }, 403);
 
+    stage = "verwijderactie lezen";
     const body = await req.json();
     const action = String(body.action ?? "");
     if (action === "delete_player") {
       const playerId = String(body.player_id ?? "");
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(playerId)) return json({ error: "Ongeldig speelster-ID." }, 400);
+      stage = "speelster controleren";
       const { data: player, error: playerCheck } = await admin.from("players").select("id").eq("id", playerId).maybeSingle();
       if (playerCheck) throw playerCheck;
       if (!player) return json({ error: "Deze speelster bestaat niet (meer)." }, 404);
+      stage = "evaluaties verwijderen";
       const { error: evalError } = await admin.from("evaluations").delete().eq("player_id", playerId);
       if (evalError) throw evalError;
+      stage = "trainerkoppelingen verwijderen";
       const { error: linksError } = await admin.from("coach_players").delete().eq("player_id", playerId);
       if (linksError) throw linksError;
+      stage = "speelster verwijderen";
       const { error: deleteError } = await admin.from("players").delete().eq("id", playerId);
       if (deleteError) throw deleteError;
       return json({ success: true, action });
@@ -73,6 +81,8 @@ Deno.serve(async (req: Request) => {
     }
     return json({ error: "Onbekende verwijderactie." }, 400);
   } catch (error) {
-    return json({ error: error instanceof Error ? error.message : "Onbekende fout." }, 500);
+    const detail = error instanceof Error ? error.message : String(error);
+    console.error("admin-delete fout bij stap:", stage, detail);
+    return json({ error: `Fout bij stap: ${stage}. ${detail}` }, 500);
   }
 });

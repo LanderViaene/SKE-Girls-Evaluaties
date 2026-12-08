@@ -210,7 +210,6 @@ async function showDashboard(session){
     $("adminTools").style.display = isAdmin ? "flex" : "none";
     $("manageAssignmentsPanel").hidden = true;
     $("manageAssignmentsPanel").classList.add("hidden");
-    $("managePlayersPanel").classList.add("hidden");
     $("coachRole").textContent=coach.role||"coach";
     let query=client.from("players").select("id,name").order("name");
     if(coach.role!=="admin"){

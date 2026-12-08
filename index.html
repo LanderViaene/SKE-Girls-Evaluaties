@@ -415,7 +415,7 @@ async function loadCoachProgress(){
   const hasContributorTracking=!contributorResult.error;
   const contributors=hasContributorTracking?(contributorResult.data||[]):[];
   const coaches=coachResult.data||[],players=playerResult.data||[],links=linkResult.data||[],evaluations=evaluationResult.data||[];
-  const periods=[...new Set(evaluations.map(row=>String(row.Month||row.month||"").slice(0,7)).filter(p=>/^\\d{4}-(06|12)$/.test(p)))].sort().reverse();
+  const periods=[...new Set(evaluations.map(row=>String(row.Month||row.month||"").slice(0,7)).filter(p=>/^\d{4}-(06|12)$/.test(p)))].sort().reverse();
   const currentDate=new Date(),defaultPeriod=currentDate.getFullYear()+"-"+(currentDate.getMonth()>=6?"12":"06");
   const select=$("coachProgressPeriod"),previous=select.value;
   select.innerHTML="";
@@ -796,7 +796,13 @@ $("managePlayersBtn").addEventListener("click",()=>{
   $("managePlayersPanel").scrollIntoView({behavior:"smooth",block:"start"});
 });
 $("manageAssignmentsBtn").addEventListener("click",openAdminManagement);
-$("coachProgressBtn").addEventListener("click",async()=>{\n if(!activeCoach||activeCoach.role!=="admin"){message("appNotice","Alleen de administrator kan de voortgang van trainers bekijken.",true);return;}\n $("coachProgressPanel").classList.remove("hidden");$("coachProgressPanel").scrollIntoView({behavior:"smooth",block:"start"});await loadCoachProgress();\n});\n$("closeCoachProgress").addEventListener("click",()=>$("coachProgressPanel").classList.add("hidden"));\n$("coachProgressPeriod").addEventListener("change",loadCoachProgress);\n$("exportAllEvaluationsBtn").addEventListener("click",()=>{
+$("coachProgressBtn").addEventListener("click",async()=>{
+ if(!activeCoach||activeCoach.role!=="admin"){message("appNotice","Alleen de administrator kan de voortgang van trainers bekijken.",true);return;}
+ $("coachProgressPanel").classList.remove("hidden");$("coachProgressPanel").scrollIntoView({behavior:"smooth",block:"start"});await loadCoachProgress();
+});
+$("closeCoachProgress").addEventListener("click",()=>$("coachProgressPanel").classList.add("hidden"));
+$("coachProgressPeriod").addEventListener("change",loadCoachProgress);
+$("exportAllEvaluationsBtn").addEventListener("click",()=>{
   if(!activeCoach||activeCoach.role!=="admin"){message("appNotice","Alleen de administrator kan alle beoordelingen downloaden.",true);return;}
   printAllEvaluations();
 });

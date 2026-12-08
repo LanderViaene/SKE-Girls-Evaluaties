@@ -18,7 +18,7 @@ Deno.serve(async (req: Request) => {
     const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!url || !anon || !service) return json({ error: "Supabase mist een vereiste omgevingsvariabele." }, 500);
 
-    const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\\s+/i, "");
+    const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
     if (!jwt) return json({ error: "Je moet aangemeld zijn." }, 401);
     const caller = createClient(url, anon, { global: { headers: { Authorization: `Bearer ${jwt}` } }, auth: { persistSession: false, autoRefreshToken: false } });
     const { data: userData, error: authError } = await caller.auth.getUser(jwt);

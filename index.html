@@ -48,7 +48,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:28px}
 <div class="topline"><div><div class="eyebrow">TRAINERSPLATFORM</div><h1>Dashboard</h1><p id="welcome">Ingelogd</p></div><button id="logoutBtn" class="secondary">Uitloggen</button></div>
 <div class="stats"><div class="stat"><span>Speelsters</span><b id="playerCount">—</b></div><div class="stat"><span>Jouw rol</span><b id="coachRole" style="font-size:20px">—</b></div></div>
 <div id="adminTools" class="hidden" style="margin:18px 0;display:flex;gap:10px;flex-wrap:wrap"><button id="manageAssignmentsBtn" class="secondary" type="button">Coaches & speelsters beheren</button><button id="managePlayersBtn" class="secondary" type="button">CSV importeren</button></div>
-<div id="manageAssignmentsPanel" class="eval-wrap hidden"><div class="topline"><div><h2>Coaches & speelsters beheren</h2><p>Bekijk alle trainers en koppel per speelster één of meerdere coaches.</p></div><button id="closeAssignments" class="secondary" type="button">Sluiten</button></div><div class="admin-grid"><section class="admin-box"><h3>Alle coaches</h3><div id="adminCoachList" class="admin-list">Coaches laden…</div><p class="small-muted">Accounts worden hier getoond. Nieuwe loginaccounts maak je aan via de gebruikersbeheerfunctie van Supabase.</p></section><section class="admin-box"><h3>Speelster aan coaches koppelen</h3><label for="adminPlayerSelect">KIES SPEELSTER</label><select id="adminPlayerSelect" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;font-size:15px"></select><p class="small-muted">Vink alle trainers aan die deze speelster mogen evalueren.</p><div id="adminCoachChecks" class="admin-list"></div><div class="actions"><button id="saveAssignmentsBtn" class="primary" type="button">Koppelingen bewaren</button></div><div id="assignmentNotice" class="notice hidden"></div></section></div></div><div id="managePlayersPanel" class="eval-wrap hidden"><div class="topline"><div><h2>Speelsters beheren</h2><p>Voeg speelsters toe en wijs ze meteen toe aan één of meerdere trainers via een CSV-bestand.</p></div><button id="closeManagePlayers" class="secondary" type="button">Sluiten</button></div><div class="notice">Gebruik kolommen Speelster en Coach. Zet een speelster op meerdere rijen als ze aan meerdere trainers wordt toegewezen. Bestaande speelsters en koppelingen worden herkend. Er wordt niets verwijderd.</div><label for="playersCsv">KIES CSV-BESTAND</label><input id="playersCsv" type="file" accept=".csv,text/csv"><p id="playersCsvInfo">Nog geen bestand gekozen.</p><div class="actions"><button id="importPlayersBtn" class="primary" type="button" disabled>Importeer speelsters</button></div><div id="playersImportNotice" class="notice hidden"></div></div>
+<div id="manageAssignmentsPanel" class="eval-wrap hidden"><div class="topline"><div><h2>Coaches & speelsters beheren</h2><p>Bekijk alle trainers en koppel per speelster één of meerdere coaches.</p></div><button id="closeAssignments" class="secondary" type="button">Sluiten</button></div><div class="admin-grid"><section class="admin-box"><h3>Coach toevoegen</h3><p class="small-muted">Maak een coachaccount aan. De trainer ontvangt een e-mailuitnodiging om het account te activeren.</p><form id="inviteCoachForm"><label for="newCoachName">NAAM COACH</label><input id="newCoachName" type="text" maxlength="100" required placeholder="Voornaam en familienaam"><label for="newCoachEmail">E-MAILADRES</label><input id="newCoachEmail" type="email" required placeholder="coach@voorbeeld.be"><button id="inviteCoachBtn" class="primary" type="submit">Coach uitnodigen</button></form><div id="inviteCoachNotice" class="notice hidden"></div></section><section class="admin-box"><h3>Alle coaches</h3><div id="adminCoachList" class="admin-list">Coaches laden…</div></section><section class="admin-box"><h3>Speelster aan coaches koppelen</h3><label for="adminPlayerSelect">KIES SPEELSTER</label><select id="adminPlayerSelect" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;font-size:15px"></select><p class="small-muted">Vink alle trainers aan die deze speelster mogen evalueren.</p><div id="adminCoachChecks" class="admin-list"></div><div class="actions"><button id="saveAssignmentsBtn" class="primary" type="button">Koppelingen bewaren</button></div><div id="assignmentNotice" class="notice hidden"></div></section></div></div><div id="managePlayersPanel" class="eval-wrap hidden"><div class="topline"><div><h2>Speelsters beheren</h2><p>Voeg speelsters toe en wijs ze meteen toe aan één of meerdere trainers via een CSV-bestand.</p></div><button id="closeManagePlayers" class="secondary" type="button">Sluiten</button></div><div class="notice">Gebruik kolommen Speelster en Coach. Zet een speelster op meerdere rijen als ze aan meerdere trainers wordt toegewezen. Bestaande speelsters en koppelingen worden herkend. Er wordt niets verwijderd.</div><label for="playersCsv">KIES CSV-BESTAND</label><input id="playersCsv" type="file" accept=".csv,text/csv"><p id="playersCsvInfo">Nog geen bestand gekozen.</p><div class="actions"><button id="importPlayersBtn" class="primary" type="button" disabled>Importeer speelsters</button></div><div id="playersImportNotice" class="notice hidden"></div></div>
 <div class="topline" style="margin-top:24px"><div><h2 style="margin:0">Speelsters</h2><p id="playerInfo">De lijst wordt geladen…</p></div></div><div class="player-search"><input id="playerSearch" type="search" placeholder="Zoek een speelster…" aria-label="Zoek een speelster"></div><div id="playerList" class="list"></div>
 <div id="evaluationPanel" class="eval-wrap hidden"></div>
 <div id="appNotice" class="notice hidden"></div>
@@ -134,6 +134,23 @@ async function previewPlayerCsv(file){
  catch(e){$("playersCsvInfo").textContent="Het bestand kon niet worden gelezen: "+e.message;$("importPlayersBtn").disabled=true;}
 }
 let adminPlayers=[],adminCoaches=[],adminLinks=[],selectedAdminPlayerId=null;
+async function inviteNewCoach(event){
+ event.preventDefault();
+ const btn=$("inviteCoachBtn");btn.disabled=true;btn.textContent="Uitnodiging versturen…";
+ try{
+  if(!activeCoach||activeCoach.role!=="admin")throw new Error("Alleen de administrator kan coaches uitnodigen.");
+  const display_name=$("newCoachName").value.trim();
+  const email=$("newCoachEmail").value.trim().toLowerCase();
+  if(!display_name||!email)throw new Error("Vul zowel de naam als het e-mailadres in.");
+  const {data,error}=await client.functions.invoke("invite-coach",{body:{display_name,email,redirect_to:window.location.origin+window.location.pathname}});
+  if(error)throw new Error(error.message||"De uitnodiging kon niet worden verstuurd.");
+  if(data?.error)throw new Error(data.error);
+  message("inviteCoachNotice","Uitnodiging verstuurd naar "+email+". De coach verschijnt nu in de lijst.");
+  $("inviteCoachForm").reset();
+  await loadAdminManagement();
+ }catch(e){message("inviteCoachNotice","Coach toevoegen mislukt: "+e.message,true);}
+ finally{btn.disabled=false;btn.textContent="Coach uitnodigen";}
+}
 async function openAdminManagement(){
  if(!activeCoach||activeCoach.role!=="admin"){message("appNotice","Alleen de administrator kan coaches en speelsters beheren.",true);return;}
  $("manageAssignmentsPanel").classList.remove("hidden");
@@ -418,6 +435,7 @@ $("loginForm").addEventListener("submit",async e=>{
 $("logoutBtn").addEventListener("click",async()=>{if(client)await client.auth.signOut()});
 $("managePlayersBtn").addEventListener("click",()=>{$("managePlayersPanel").classList.remove("hidden");$("managePlayersPanel").scrollIntoView({behavior:"smooth",block:"start"})});
 $("manageAssignmentsBtn").addEventListener("click",openAdminManagement);
+$("inviteCoachForm").addEventListener("submit",inviteNewCoach);
 $("closeAssignments").addEventListener("click",()=>$("manageAssignmentsPanel").classList.add("hidden"));
 $("adminPlayerSelect").addEventListener("change",renderAdminCoachChecks);
 $("saveAssignmentsBtn").addEventListener("click",saveAdminAssignments);

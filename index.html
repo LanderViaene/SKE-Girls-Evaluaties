@@ -305,7 +305,8 @@ async function deletePlayerRecord(player){
   await callAdminDelete({action:"delete_player",player_id:player.id});
   message("deletePlayerNotice",player.name+" en haar evaluaties zijn verwijderd.");
   await loadAdminManagement();
-  await showDashboard();
+  const {data:{session}}=await client.auth.getSession();
+  if(session)await showDashboard(session);
  }catch(e){message("deletePlayerNotice","Speelster verwijderen mislukt: "+e.message,true);}
 }
 async function loadAdminManagement(){
@@ -925,7 +926,7 @@ $("changePasswordForm").addEventListener("submit",async e=>{
   finally{btn.disabled=false;btn.textContent="Wachtwoord opslaan"}
 });
 $("logoutBtn").addEventListener("click",async()=>{if(client)await client.auth.signOut()});
-$("managePlayersBtn").addEventListener("click",()=>{
+$("managePlayersBtn").addEventListener("click",async()=>{
   if(!activeCoach||activeCoach.role!=="admin"){message("appNotice","Alleen de administrator kan speelsters beheren of importeren.",true);return;}
   $("managePlayersPanel").classList.remove("hidden");
   $("managePlayersPanel").scrollIntoView({behavior:"smooth",block:"start"});

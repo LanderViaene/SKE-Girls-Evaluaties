@@ -20,7 +20,7 @@ button{border:0;border-radius:9px;padding:13px 18px;font-size:15px;font-weight:b
 button:disabled{opacity:.55;cursor:not-allowed}.notice{padding:12px;border-radius:9px;margin-top:16px;background:#fff5d8;color:#654d00;white-space:pre-wrap}.error{background:#fff0f0;color:#9b2424}.hidden{display:none!important}
 .topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:22px 0}
-.stat{background:#f5f8fc;padding:18px;border-radius:12px}.stat b{display:block;font-size:28px;color:var(--blue)}
+.stat{background:#f5f8fc;padding:18px;border-radius:12px}.stat b{display:block;font-size:28px;color:var(--blue)}.evolution{margin:14px 0 20px;padding:14px;background:#f6f8fb;border-radius:12px;overflow-x:auto}.evolution svg{display:block;width:100%;min-width:520px;height:auto}.chart-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:8px 0}.chart-legend span{display:inline-flex;align-items:center;gap:5px}.chart-dot{width:9px;height:9px;border-radius:50%;display:inline-block}
 .list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px;row-gap:2px;margin-top:14px}
 .player{min-width:0;border-bottom:1px solid var(--line)}
 .player-name{display:block;width:100%;padding:9px 4px;background:transparent;border:0;border-radius:0;text-align:left;color:var(--blue);font-size:15px;font-weight:600;cursor:pointer;overflow-wrap:anywhere}
@@ -42,7 +42,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:28px}
 <label for="email">E-MAILADRES</label><input id="email" type="email" autocomplete="username" required placeholder="jouw e-mailadres">
 <label for="password">WACHTWOORD</label><input id="password" type="password" autocomplete="current-password" required placeholder="Wachtwoord">
 <button class="primary" id="loginBtn" type="submit">Inloggen</button>
-</form><div id="loginNotice" class="notice hidden" role="status"></div>
+</form><button id="forgotPasswordBtn" class="secondary" type="button" style="width:100%;margin-top:10px">Wachtwoord vergeten?</button><div id="loginNotice" class="notice hidden" role="status"></div>
 </section>
 <section id="invitePasswordPanel" class="panel login hidden">
 <div class="eyebrow">S.K. EERNEGEM</div><h1>Kies je wachtwoord</h1>
@@ -55,7 +55,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:28px}
 </section>
 <section id="appPanel" class="panel hidden">
 <div class="topline"><div><div class="eyebrow">TRAINERSPLATFORM</div><h1>Dashboard</h1><p id="welcome">Ingelogd</p></div><div class="actions" style="margin-top:0"><button id="changePasswordToggle" class="secondary" type="button">Wachtwoord wijzigen</button><button id="logoutBtn" class="secondary">Uitloggen</button></div></div><section id="changePasswordPanel" class="admin-box hidden" style="margin-top:18px"><h3>Wachtwoord wijzigen</h3><p class="small-muted">Kies een nieuw persoonlijk wachtwoord van minstens 8 tekens.</p><form id="changePasswordForm"><label for="newAccountPassword">NIEUW WACHTWOORD</label><input id="newAccountPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Minstens 8 tekens"><label for="confirmAccountPassword">BEVESTIG NIEUW WACHTWOORD</label><input id="confirmAccountPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Herhaal je nieuwe wachtwoord"><div class="actions"><button id="changePasswordBtn" class="primary" type="submit">Wachtwoord opslaan</button><button id="cancelPasswordChange" class="secondary" type="button">Annuleren</button></div></form><div id="changePasswordNotice" class="notice hidden" role="status"></div></section>
-<div class="stats"><div class="stat"><span>Speelsters</span><b id="playerCount">—</b></div><div class="stat"><span>Jouw rol</span><b id="coachRole" style="font-size:20px">—</b></div></div>
+<div class="stats"><div class="stat"><span>Toegewezen speelsters</span><b id="playerCount">—</b></div><div class="stat"><span>Jouw rol</span><b id="coachRole" style="font-size:20px">—</b></div><div class="stat"><span>Ingevulde evaluaties</span><b id="completedEvalCount">—</b></div><div class="stat"><span>Speelsters zonder evaluatie</span><b id="missingEvalCount">—</b></div></div>
 <div id="adminTools" class="hidden" style="margin:18px 0;display:flex;gap:10px;flex-wrap:wrap"><button id="manageAssignmentsBtn" class="secondary" type="button">Coaches & speelsters beheren</button><button id="managePlayersBtn" class="secondary" type="button">CSV importeren</button><button id="exportAllEvaluationsBtn" class="secondary" type="button">Alle beoordelingen downloaden (PDF)</button></div>
 <div id="manageAssignmentsPanel" class="eval-wrap hidden"><div class="topline"><div><h2>Coaches & speelsters beheren</h2><p>Bekijk alle trainers en koppel per speelster één of meerdere coaches.</p></div><button id="closeAssignments" class="secondary" type="button">Sluiten</button></div><div class="admin-grid"><section class="admin-box"><h3>Coach toevoegen</h3><p class="small-muted">Maak een persoonlijke uitnodigingslink. Je stuurt die zelf door via WhatsApp of e-mail; er wordt geen e-mail verstuurd door Supabase.</p><form id="inviteCoachForm"><label for="newCoachName">NAAM COACH</label><input id="newCoachName" type="text" maxlength="100" required placeholder="Voornaam en familienaam"><label for="newCoachEmail">E-MAILADRES</label><input id="newCoachEmail" type="email" required placeholder="coach@voorbeeld.be"><button id="inviteCoachBtn" class="primary" type="submit">Maak uitnodigingslink</button></form><div id="inviteCoachNotice" class="notice hidden"></div><div id="inviteLinkBox" class="hidden"><label for="inviteLinkInput">PERSOONLIJKE UITNODIGINGSLINK</label><input id="inviteLinkInput" type="text" readonly><div class="actions"><button id="copyInviteLinkBtn" class="secondary" type="button">Kopieer link</button></div><p class="small-muted">Stuur deze link alleen naar de bedoelde coach. De link is persoonlijk en tijdelijk geldig.</p></div></section><section class="admin-box"><h3>Alle coaches</h3><div id="adminCoachList" class="admin-list">Coaches laden…</div></section><section class="admin-box"><h3>Speelster aan coaches koppelen</h3><label for="adminPlayerSelect">KIES SPEELSTER</label><select id="adminPlayerSelect" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;font-size:15px"></select><p class="small-muted">Vink alle trainers aan die deze speelster mogen evalueren.</p><div id="adminCoachChecks" class="admin-list"></div><div class="actions"><button id="saveAssignmentsBtn" class="primary" type="button">Koppelingen bewaren</button></div><div id="assignmentNotice" class="notice hidden"></div></section></div></div><div id="managePlayersPanel" class="eval-wrap hidden"><div class="topline"><div><h2>Speelsters beheren</h2><p>Voeg speelsters toe en wijs ze meteen toe aan één of meerdere trainers via een CSV-bestand.</p></div><button id="closeManagePlayers" class="secondary" type="button">Sluiten</button></div><div class="notice">Gebruik kolommen Speelster en Coach. Zet een speelster op meerdere rijen als ze aan meerdere trainers wordt toegewezen. Bestaande speelsters en koppelingen worden herkend. Er wordt niets verwijderd.</div><label for="playersCsv">KIES CSV-BESTAND</label><input id="playersCsv" type="file" accept=".csv,text/csv"><p id="playersCsvInfo">Nog geen bestand gekozen.</p><div class="actions"><button id="importPlayersBtn" class="primary" type="button" disabled>Importeer speelsters</button></div><div id="playersImportNotice" class="notice hidden"></div></div>
 <div class="topline" style="margin-top:24px"><div><h2 style="margin:0">Speelsters</h2><p id="playerInfo">De lijst wordt geladen…</p></div></div><div class="player-search"><input id="playerSearch" type="search" placeholder="Zoek een speelster…" aria-label="Zoek een speelster"></div><div id="playerList" class="list"></div>
@@ -110,7 +110,7 @@ async function showDashboard(session){
       const {data:links,error:linkError}=await client.from("coach_players").select("player_id").eq("coach_user_id",session.user.id);
       if(linkError) throw new Error("Toegewezen speelsters konden niet worden opgehaald: "+linkError.message);
       const ids=(links||[]).map(x=>x.player_id);
-      if(!ids.length){$("playerCount").textContent="0";$("playerInfo").textContent="Er zijn nog geen speelsters aan jou toegewezen.";return}
+      if(!ids.length){$("playerCount").textContent="0";$("completedEvalCount").textContent="0";$("missingEvalCount").textContent="0";$("playerInfo").textContent="Er zijn nog geen speelsters aan jou toegewezen.";return}
       query=query.in("id",ids);
     }
     const {data:players,error}=await query;
@@ -118,6 +118,11 @@ async function showDashboard(session){
     $("playerCount").textContent=(players||[]).length;
     $("playerInfo").textContent=(players||[]).length+" speelsters beschikbaar.";
     const availablePlayers=players||[];
+    const {data:dashboardEvaluations,error:dashboardEvaluationError}=await client.from("evaluations").select("player_id,Month,month").in("player_id",availablePlayers.map(p=>p.id));
+    if(dashboardEvaluationError)throw new Error("Evaluatieoverzicht kon niet worden geladen: "+dashboardEvaluationError.message);
+    const evaluatedPlayers=new Set((dashboardEvaluations||[]).map(row=>row.player_id));
+    $("completedEvalCount").textContent=(dashboardEvaluations||[]).length;
+    $("missingEvalCount").textContent=availablePlayers.filter(p=>!evaluatedPlayers.has(p.id)).length;
     const playerList=$("playerList");
     const renderPlayerList=(term="")=>{
       const normalized=term.trim().toLocaleLowerCase("nl-BE");
@@ -136,7 +141,7 @@ async function showDashboard(session){
     $("playerSearch").value="";
     $("playerSearch").oninput=()=>renderPlayerList($("playerSearch").value);
     renderPlayerList();
-    if(!availablePlayers.length)$("playerInfo").textContent="Er zijn nog geen speelsters beschikbaar voor dit account.";
+    if(!availablePlayers.length){$("playerInfo").textContent="Er zijn nog geen speelsters beschikbaar voor dit account.";$("completedEvalCount").textContent="0";$("missingEvalCount").textContent="0";}
   }catch(e){message("appNotice",e.message,true);$("playerInfo").textContent="Controleer de toegangsrechten (RLS) in Supabase indien nodig."}
 }
 
@@ -297,13 +302,47 @@ async function renderEvaluation(player){
  $("saveEval").addEventListener("click",saveEvaluation);updateTotals();
  await loadEvaluationHistory(player);
 }
+function renderEvolutionChart(rows){
+ const groups=Object.keys(CRITERIA);
+ const colors=["#123b70","#e0aa17","#269b83"];
+ const byPeriod=new Map();
+ (rows||[]).forEach(row=>{
+  const period=String(row.Month||row.month||"").slice(0,7);
+  if(!period)return;
+  const scores=row.scores||{};
+  const values=groups.map(group=>{
+   const items=CRITERIA[group];
+   const sum=items.reduce((total,item)=>total+(Number(scores[group]?.[item])||0),0);
+   return items.length?sum/items.length:0;
+  });
+  byPeriod.set(period,values);
+ });
+ const periods=[...byPeriod.keys()].sort();
+ if(!periods.length)return '<p class="small-muted">Er zijn nog geen periodes beschikbaar voor een evolutiegrafiek.</p>';
+ const width=Math.max(520,periods.length*105),height=230,left=42,right=18,top=18,bottom=48;
+ const x=i=>periods.length===1?width/2:left+i*(width-left-right)/(periods.length-1);
+ const y=v=>top+(10-v)*(height-top-bottom)/10;
+ let svg='<svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Evolutie van gemiddelde scores voor wedstrijd, mentaal en techniek">';
+ for(let tick=0;tick<=10;tick+=2){
+  svg+='<line x1="'+left+'" y1="'+y(tick)+'" x2="'+(width-right)+'" y2="'+y(tick)+'" stroke="#dce4ee" stroke-width="1"/><text x="'+(left-10)+'" y="'+(y(tick)+4)+'" text-anchor="end" font-size="11" fill="#66758a">'+tick+'</text>';
+ }
+ groups.forEach((group,index)=>{
+  const points=periods.map((period,i)=>x(i)+','+y(byPeriod.get(period)[index])).join(' ');
+  svg+='<polyline points="'+points+'" fill="none" stroke="'+colors[index]+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
+  periods.forEach((period,i)=>{svg+='<circle cx="'+x(i)+'" cy="'+y(byPeriod.get(period)[index])+'" r="4.5" fill="'+colors[index]+'"><title>'+group+': '+byPeriod.get(period)[index].toFixed(1)+'/10</title></circle>';});
+ });
+ periods.forEach((period,i)=>{svg+='<text x="'+x(i)+'" y="'+(height-18)+'" text-anchor="middle" font-size="11" fill="#66758a">'+period+'</text>';});
+ svg+='</svg>';
+ const legend=groups.map((group,index)=>'<span><i class="chart-dot" style="background:'+colors[index]+'"></i>'+group+'</span>').join('');
+ return '<div class="evolution"><strong>Evolutie van de gemiddelde scores</strong><p class="small-muted">Gemiddelde score per onderdeel op 10, op basis van alle opgeslagen evaluaties.</p>'+svg+'<div class="chart-legend">'+legend+'</div></div>';
+}
 async function loadEvaluationHistory(player){
  const box=$("historyBox");
  const {data:rows,error}=await client.from("evaluations").select("*").eq("player_id",player.id).order("evaluation_date",{ascending:false});
  if(error){box.innerHTML='<h3>Gedeelde beoordelingen</h3><p>Beoordelingsgeschiedenis kon niet worden geladen: '+escapeHtml(error.message)+'</p>';return}
  evaluationRows=rows||[];
  if(!evaluationRows.length){box.innerHTML='<h3>Gedeelde beoordelingen</h3><p>Er is nog geen gedeelde beoordeling voor deze speelster in deze periode.</p>';selectEvaluationPeriod($("evalMonth").value);return}
- box.innerHTML='<h3>Gedeelde beoordelingen ('+evaluationRows.length+')</h3><div id="historyList"></div>';
+ box.innerHTML='<h3>Gedeelde beoordelingen ('+evaluationRows.length+')</h3>'+renderEvolutionChart(evaluationRows)+'<div id="historyList"></div>';
  const list=$("historyList");
  evaluationRows.forEach(row=>{
   const item=document.createElement("div");item.className="criterion";item.style.marginBottom="8px";
@@ -497,8 +536,14 @@ async function init(){
   const {data:{session}}=await client.auth.getSession();
   if(session && isInviteCallback()) showInvitePassword();
   else if(session) await showDashboard(session);
-  client.auth.onAuthStateChange((event,session)=>{
-    if(session && (inviteFlowActive || isInviteCallback() || event==="PASSWORD_RECOVERY")) showInvitePassword();
+  client.auth.onAuthStateChange(async(event,session)=>{
+    if(session && (inviteFlowActive || isInviteCallback())) showInvitePassword();
+    else if(session && event==="PASSWORD_RECOVERY"){
+      await showDashboard(session);
+      $("changePasswordPanel").classList.remove("hidden");
+      message("changePasswordNotice","Kies hieronder je nieuwe wachtwoord en bevestig het.");
+      $("newAccountPassword").focus();
+    }
     else if(session) showDashboard(session);
     else showLogin();
   });
@@ -523,6 +568,17 @@ $("invitePasswordForm").addEventListener("submit",async e=>{
     message("appNotice","Je wachtwoord is ingesteld. Je kunt nu SKE Girls Evaluaties gebruiken.");
   }catch(error){message("invitePasswordNotice","Wachtwoord instellen mislukt: "+error.message,true)}
   finally{btn.disabled=false;btn.textContent="Wachtwoord instellen"}
+});
+$("forgotPasswordBtn").addEventListener("click",async()=>{
+ const email=$("email").value.trim();
+ if(!email){message("loginNotice","Vul eerst je e-mailadres in. Daarna kun je een herstelmail aanvragen.",true);$("email").focus();return;}
+ const btn=$("forgotPasswordBtn");btn.disabled=true;btn.textContent="Herstelmail aanvragen…";
+ try{
+  const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
+  if(error)throw error;
+  message("loginNotice","Als dit e-mailadres bij een coachaccount hoort, ontvang je een e-mail met een link om je wachtwoord opnieuw in te stellen. Controleer ook je spamfolder.");
+ }catch(error){message("loginNotice","Herstelmail aanvragen mislukt: "+error.message,true);}
+ finally{btn.disabled=false;btn.textContent="Wachtwoord vergeten?";}
 });
 $("loginForm").addEventListener("submit",async e=>{
   e.preventDefault();

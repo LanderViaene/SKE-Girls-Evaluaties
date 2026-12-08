@@ -263,25 +263,51 @@ function updateTotals(){
 async function saveEvaluation(){
  const btn=$("saveEval");btn.disabled=true;btn.textContent="Bezig met bewaren…";
  try{
+  if(!activePlayer||!activeCoach||!activeCoachUserId)throw new Error("Je sessie of speelster kon niet worden herkend. Meld opnieuw aan.");
   const scores=collectScores();let total=0;Object.values(scores).forEach(group=>Object.values(group).forEach(v=>total+=v));
   const month=$("evalMonth").value;
   if(!month || !/(06|12)$/.test(month))throw new Error("Kies als evaluatieperiode december of juni.");
   const payload={player_id:activePlayer.id,coach_user_id:activeCoachUserId,coach_name:activeCoach.display_name,"Month":month,evaluation_date:$("evalDate").value,matches:Number($("evalMatches").value)||0,scores,score_total:total,score_percent:Number((total/430*100).toFixed(2)),overall:$("evalOverall").value,conclusion:$("evalConclusion").value,attention_points:$("evalAttention").value};
-  let result;
-  if(!editingEvaluationId){
-   const {data:existing,error:lookupError}=await client.from("evaluations").select("id").eq("player_id",activePlayer.id).eq("Month",month).maybeSingle();
-   if(lookupError)throw lookupError;
-   if(existing)editingEvaluationId=existing.id;
-  }
-  if(editingEvaluationId){
-   const updatePayload={...payload};delete updatePayload.coach_user_id;
-   result=await client.from("evaluations").update(updatePayload).eq("id",editingEvaluationId);
+
+  // Zoek altijd eerst de gedeelde evaluatie op, ook wanneer het formulier al geopend was.
+  const {data:existing,error:lookupError}=await client.from("evaluations")
+    .select("id").eq("player_id",activePlayer.id).eq("Month",month).maybeSingle();
+  if(lookupError)throw lookupError;
+
+  let savedId=existing?.id||editingEvaluationId||null;
+  let wasUpdate=!!savedId;
+  if(savedId){
+   const updatePayload={...payload};
+   delete updatePayload.coach_user_id;
+   delete updatePayload.coach_name;
+   const {data:updated,error:updateError}=await client.from("evaluations")
+    .update(updatePayload).eq("id",savedId).select("id").maybeSingle();
+   if(updateError)throw updateError;
+   if(!updated)throw new Error("De bestaande evaluatie werd niet aangepast. Controleer of je als trainer aan deze speelster toegewezen bent.");
+   editingEvaluationId=updated.id;
   }else{
-   result=await client.from("evaluations").insert(payload);
+   const {data:inserted,error:insertError}=await client.from("evaluations")
+    .insert(payload).select("id").single();
+   if(insertError){
+    // Als een andere trainer net tegelijk opsloeg, laad dan die ene gedeelde rij en werk ze bij.
+    if(insertError.code==="23505"){
+     const {data:raceRow,error:raceError}=await client.from("evaluations")
+      .select("id").eq("player_id",activePlayer.id).eq("Month",month).maybeSingle();
+     if(raceError)throw raceError;
+     if(!raceRow)throw insertError;
+     const updatePayload={...payload};delete updatePayload.coach_user_id;delete updatePayload.coach_name;
+     const {data:updated,error:updateError}=await client.from("evaluations")
+      .update(updatePayload).eq("id",raceRow.id).select("id").maybeSingle();
+     if(updateError)throw updateError;
+     if(!updated)throw new Error("De gedeelde evaluatie werd gevonden, maar kon niet worden aangepast.");
+     editingEvaluationId=updated.id;wasUpdate=true;
+    }else throw insertError;
+   }else{
+    if(!inserted)throw new Error("De nieuwe evaluatie werd niet bevestigd door de databank.");
+    editingEvaluationId=inserted.id;
+   }
   }
-  if(result.error)throw result.error;
-  const wasUpdate=!!editingEvaluationId;
-  message("saveNotice",wasUpdate?"Wijzigingen aan de beoordeling van "+activePlayer.name+" werden bewaard.":"Beoordeling van "+activePlayer.name+" werd bewaard.");
+  message("saveNotice",wasUpdate?"Wijzigingen aan de gedeelde beoordeling van "+activePlayer.name+" werden bewaard.":"Beoordeling van "+activePlayer.name+" werd bewaard.");
   btn.textContent="Bewaard";btn.disabled=false;
   await loadEvaluationHistory(activePlayer);
  }catch(e){message("saveNotice","Bewaren mislukt: "+e.message,true);btn.disabled=false;btn.textContent=editingEvaluationId?"Wijzigingen bewaren":"Bewaar beoordeling"}

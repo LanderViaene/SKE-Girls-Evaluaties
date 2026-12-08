@@ -342,9 +342,9 @@ async function renderEvaluation(player){
  html+='<div class="actions"><button type="button" class="primary" id="saveEval">Bewaar beoordeling</button></div><div id="saveNotice" class="notice hidden"></div>';
  panel.innerHTML=html;
  $("closeEval").addEventListener("click",()=>panel.classList.add("hidden"));
- const date=new Date(); const year=date.getFullYear(); 
- [year-1,year,year+1].forEach(y=>{["06","12"].forEach(m=>{const o=document.createElement("option");o.value=y+"-"+m;o.textContent=(m==="12"?"December ":"Juni ")+y;$("evalMonth").appendChild(o)})});
- $("evalMonth").value=(date.getMonth()>=6?year+"-12":year+"-06");
+ const allowedPeriods=["2026-12","2027-06"];
+ allowedPeriods.forEach(period=>{const o=document.createElement("option");o.value=period;o.textContent=periodLabel(period);$("evalMonth").appendChild(o)});
+ $("evalMonth").value="2026-12";
  $("evalDate").value=date.toISOString().slice(0,10);
  $("evalMonth").addEventListener("change",()=>selectEvaluationPeriod($("evalMonth").value));
  panel.querySelectorAll(".score-input").forEach(input=>input.addEventListener("input",()=>{updateStars(input);updateTotals()}));
@@ -466,14 +466,13 @@ async function loadCoachProgress(){
   const hasContributorTracking=!contributorResult.error;
   const contributors=hasContributorTracking?(contributorResult.data||[]):[];
   const coaches=coachResult.data||[],players=playerResult.data||[],links=linkResult.data||[],evaluations=evaluationResult.data||[];
-  const periods=[...new Set(evaluations.map(row=>String(row.Month||row.month||"").slice(0,7)).filter(p=>/^\d{4}-(06|12)$/.test(p)))].sort().reverse();
-  const currentDate=new Date(),defaultPeriod=currentDate.getFullYear()+"-"+(currentDate.getMonth()>=6?"12":"06");
+  const allowedPeriods=["2026-12","2027-06"];
   const select=$("coachProgressPeriod"),previous=select.value;
   select.innerHTML="";
-  [...new Set([defaultPeriod,...periods])].sort().reverse().forEach(period=>{
+  allowedPeriods.forEach(period=>{
    const option=document.createElement("option");option.value=period;option.textContent=periodLabel(period);select.appendChild(option);
   });
-  select.value=[...select.options].some(option=>option.value===previous)?previous:periods.includes(defaultPeriod)?defaultPeriod:(periods[0]||defaultPeriod);
+  select.value=allowedPeriods.includes(previous)?previous:"2026-12";
   const selectedPeriod=select.value;
   coaches.forEach(coach=>{
    const assignedIds=links.filter(link=>link.coach_user_id===coach.id).map(link=>link.player_id);
@@ -705,7 +704,7 @@ async function saveEvaluation(){
   if(!activePlayer||!activeCoach||!activeCoachUserId)throw new Error("Je sessie of speelster kon niet worden herkend. Meld opnieuw aan.");
   const scores=collectScores();let total=0;Object.values(scores).forEach(group=>Object.values(group).forEach(v=>total+=v));
   const month=$("evalMonth").value;
-  if(!month || !/(06|12)$/.test(month))throw new Error("Kies als evaluatieperiode december of juni.");
+  if(!["2026-12","2027-06"].includes(month))throw new Error("Kies als evaluatieperiode december 2026 of juni 2027.");
   const payload={player_id:activePlayer.id,coach_user_id:activeCoachUserId,coach_name:activeCoach.display_name,"Month":month,evaluation_date:$("evalDate").value,matches:Number($("evalMatches").value)||0,scores,score_total:total,score_percent:Number((total/430*100).toFixed(2)),overall:$("evalOverall").value,conclusion:$("evalConclusion").value,attention_points:$("evalAttention").value};
 
   // Zoek altijd eerst de gedeelde evaluatie op, ook wanneer het formulier al geopend was.

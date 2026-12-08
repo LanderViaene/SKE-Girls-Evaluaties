@@ -991,6 +991,7 @@ $("managePlayersBtn").addEventListener("click",async()=>{
 });
 $("manageAssignmentsBtn").addEventListener("click",openAdminManagement);
 $("teamOverviewBtn").addEventListener("click",async()=>{switchAdminTab("team");await loadTeamOverview();});
+$("closeTeamOverview").addEventListener("click",()=>switchAdminTab("coaches"));
 $("adminCoachesTabBtn").addEventListener("click",()=>switchAdminTab("coaches"));
 $("adminAssignmentsTabBtn").addEventListener("click",()=>switchAdminTab("assignments"));
 $("adminPrintTabBtn").addEventListener("click",()=>switchAdminTab("print"));

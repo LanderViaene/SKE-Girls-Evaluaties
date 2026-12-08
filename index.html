@@ -155,6 +155,14 @@ async function showDashboard(session){
   $("invitePasswordPanel").classList.add("hidden");
   loginPanel.classList.add("hidden");appPanel.classList.remove("hidden");
   $("welcome").textContent="Aangemeld als "+(session.user.email||"coach");
+  // Wis eventuele oude dashboardgegevens voordat de rechten en toewijzingen opnieuw worden geladen.
+  $("playerList").innerHTML="";
+  $("playerSearch").value="";
+  $("playerSearch").oninput=null;
+  $("playerCount").textContent="0";
+  $("completedEvalCount").textContent="0";
+  $("missingEvalCount").textContent="0";
+  $("playerInfo").textContent="Toegewezen speelsters worden geladen...";
   try{
     const {data:coach,error:coachError}=await client.from("coaches").select("display_name,role").eq("id",session.user.id).maybeSingle();
     if(coachError) throw new Error("Coachprofiel kon niet worden opgehaald: "+coachError.message);

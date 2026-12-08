@@ -184,6 +184,11 @@ function showInvitePassword(){
 async function showDashboard(session){
   if(!session){showLogin();return}
   $("invitePasswordPanel").classList.add("hidden");
+  // Verberg beheerdersfuncties standaard, tot het coachprofiel is gecontroleerd.
+  $("adminTools").hidden = true;
+  $("adminTools").classList.add("hidden");
+  $("manageAssignmentsPanel").hidden = true;
+  $("manageAssignmentsPanel").classList.add("hidden");
   loginPanel.classList.add("hidden");appPanel.classList.remove("hidden");
   $("welcome").textContent="Aangemeld als "+(session.user.email||"coach");
   // Wis eventuele oude dashboardgegevens voordat de rechten en toewijzingen opnieuw worden geladen.
@@ -200,8 +205,10 @@ async function showDashboard(session){
     if(!coach){throw new Error("Er is geen coachprofiel gekoppeld aan dit account. Laat de beheerder je toevoegen aan de tabel coaches.");}
     activeCoach=coach; activeCoachUserId=session.user.id; $("welcome").textContent="Welkom, "+coach.display_name;
     const isAdmin = coach.role === "admin";
+    $("adminTools").hidden = !isAdmin;
     $("adminTools").classList.toggle("hidden",!isAdmin);
     $("adminTools").style.display = isAdmin ? "flex" : "none";
+    $("manageAssignmentsPanel").hidden = true;
     $("manageAssignmentsPanel").classList.add("hidden");
     $("managePlayersPanel").classList.add("hidden");
     $("coachRole").textContent=coach.role||"coach";

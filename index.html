@@ -68,6 +68,10 @@ footer{text-align:center;color:#8a9bb0;font-size:11px;font-weight:700;letter-spa
 .eval-text{margin-top:15px}.eval-text textarea{width:100%;min-height:78px;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;background:#fbfcfe}
 .totals{background:linear-gradient(135deg,#eef5fc,#fff9e6);border:1px solid #e4ebf3;padding:16px;border-radius:14px;margin-top:18px;font-weight:800;color:var(--blue)}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.admin-tab-nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 22px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.admin-tab-nav button{flex:1 1 150px;min-height:44px}
+.admin-tab-nav button.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.admin-tab-panel{margin-top:12px}
 .admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:18px}
 .admin-box{background:#f7f9fc;border:1px solid #e3ebf4;border-radius:16px;padding:18px}
 .admin-box h3{margin:0 0 10px;color:var(--blue);font-size:17px}
@@ -103,10 +107,36 @@ footer{text-align:center;color:#8a9bb0;font-size:11px;font-weight:700;letter-spa
 </section>
 <section id="appPanel" class="panel hidden">
 <div class="topline"><div><div class="eyebrow">TRAINERSPLATFORM</div><h1>Dashboard</h1><p id="welcome">Ingelogd</p></div><div class="actions" style="margin-top:0"><button id="changePasswordToggle" class="secondary" type="button">Wachtwoord wijzigen</button><button id="logoutBtn" class="secondary">Uitloggen</button></div></div><section id="changePasswordPanel" class="admin-box hidden" style="margin-top:18px"><h3>Wachtwoord wijzigen</h3><p class="small-muted">Kies een nieuw persoonlijk wachtwoord van minstens 8 tekens.</p><form id="changePasswordForm"><label for="newAccountPassword">NIEUW WACHTWOORD</label><input id="newAccountPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Minstens 8 tekens"><label for="confirmAccountPassword">BEVESTIG NIEUW WACHTWOORD</label><input id="confirmAccountPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Herhaal je nieuwe wachtwoord"><div class="actions"><button id="changePasswordBtn" class="primary" type="submit">Wachtwoord opslaan</button><button id="cancelPasswordChange" class="secondary" type="button">Annuleren</button></div></form><div id="changePasswordNotice" class="notice hidden" role="status"></div></section>
-<div class="stats"><div class="stat"><span>Toegewezen speelsters</span><b id="playerCount">—</b></div><div class="stat"><span>Jouw rol</span><b id="coachRole" style="font-size:20px">—</b></div><div class="stat"><span>Ingevulde evaluaties</span><b id="completedEvalCount">—</b></div><div class="stat"><span>Speelsters zonder evaluatie</span><b id="missingEvalCount">—</b></div></div><div class="actions" style="margin-top:0"><button id="teamOverviewBtn" class="secondary" type="button">Teamoverzicht bekijken</button></div><div id="teamOverviewPanel" class="eval-wrap hidden"><div class="topline"><div><h2>Teamoverzicht</h2><p>Gemiddelde scores van de meest recente evaluatie per speelster.</p></div><button id="closeTeamOverview" class="secondary" type="button">Sluiten</button></div><div id="teamOverviewContent"></div></div>
-<div id="adminTools" class="hidden" style="margin:18px 0;display:flex;gap:10px;flex-wrap:wrap"><button id="manageAssignmentsBtn" class="secondary" type="button">Coaches & speelsters beheren</button><button id="managePlayersBtn" class="secondary" type="button">CSV importeren</button><button id="exportAllEvaluationsBtn" class="secondary" type="button">Alle beoordelingen downloaden (PDF)</button><button id="coachProgressBtn" class="secondary" type="button">Voortgang trainers</button></div><div id="coachProgressPanel" class="eval-wrap hidden"><div class="topline"><div><h2>Voortgang per trainer</h2><p>Bekijk per evaluatieperiode wie al een beoordeling heeft bewaard en welke speelsters nog ontbreken.</p></div><button id="closeCoachProgress" class="secondary" type="button">Sluiten</button></div><label for="coachProgressPeriod">EVALUATIEPERIODE</label><select id="coachProgressPeriod" style="width:100%;max-width:260px;padding:12px;border:1px solid var(--line);border-radius:9px;font-size:15px"></select><div id="coachProgressNotice" class="notice hidden"></div><div id="coachProgressList" class="admin-grid"></div></div>
-<div id="manageAssignmentsPanel" class="eval-wrap hidden"><div class="topline"><div><h2>Coaches & speelsters beheren</h2><p>Bekijk alle trainers en koppel per speelster één of meerdere coaches.</p></div><button id="closeAssignments" class="secondary" type="button">Sluiten</button></div><div class="admin-grid"><section class="admin-box"><h3>Coach toevoegen</h3><p class="small-muted">Maak een persoonlijke uitnodigingslink. Je stuurt die zelf door via WhatsApp of e-mail; er wordt geen e-mail verstuurd door Supabase.</p><form id="inviteCoachForm"><label for="newCoachName">NAAM COACH</label><input id="newCoachName" type="text" maxlength="100" required placeholder="Voornaam en familienaam"><label for="newCoachEmail">E-MAILADRES</label><input id="newCoachEmail" type="email" required placeholder="coach@voorbeeld.be"><button id="inviteCoachBtn" class="primary" type="submit">Maak uitnodigingslink</button></form><div id="inviteCoachNotice" class="notice hidden"></div><div id="inviteLinkBox" class="hidden"><label for="inviteLinkInput">PERSOONLIJKE UITNODIGINGSLINK</label><input id="inviteLinkInput" type="text" readonly><div class="actions"><button id="copyInviteLinkBtn" class="secondary" type="button">Kopieer link</button></div><p class="small-muted">Stuur deze link alleen naar de bedoelde coach. De link is persoonlijk en tijdelijk geldig.</p></div></section><section class="admin-box"><h3>Alle coaches</h3><div id="adminCoachList" class="admin-list">Coaches laden…</div></section><section class="admin-box"><h3>Speelsters aan trainer koppelen</h3><label for="adminCoachSelect">KIES TRAINER</label><select id="adminCoachSelect" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;font-size:15px"></select><p class="small-muted">Vink aan welke speelsters deze trainer mag evalueren. Andere trainers hun koppelingen blijven behouden.</p><div id="adminPlayerChecks" class="admin-list"></div><div class="actions"><button id="saveAssignmentsBtn" class="primary" type="button">Koppelingen bewaren</button></div><div id="assignmentNotice" class="notice hidden"></div></section></div></div><div id="managePlayersPanel" class="eval-wrap hidden"><div class="topline"><div><h2>Speelsters beheren</h2><p>Voeg speelsters toe en wijs ze meteen toe aan één of meerdere trainers via een CSV-bestand.</p></div><button id="closeManagePlayers" class="secondary" type="button">Sluiten</button></div><div class="notice">Gebruik kolommen Speelster en Coach. Zet een speelster op meerdere rijen als ze aan meerdere trainers wordt toegewezen. Bestaande speelsters en koppelingen worden herkend. Er wordt niets verwijderd.</div><label for="playersCsv">KIES CSV-BESTAND</label><input id="playersCsv" type="file" accept=".csv,text/csv"><p id="playersCsvInfo">Nog geen bestand gekozen.</p><div class="actions"><button id="importPlayersBtn" class="primary" type="button" disabled>Importeer speelsters</button></div><div id="playersImportNotice" class="notice hidden"></div><section class="admin-box"><h3>Speelsters verwijderen</h3><p class="small-muted">Een speelster verwijderen wist ook haar evaluaties en trainerkoppelingen. Dit kan niet ongedaan worden gemaakt.</p><div id="adminDeletePlayerList" class="admin-list">Speelsters laden…</div><div id="deletePlayerNotice" class="notice hidden"></div></section></div>
-<div class="workspace-grid"><aside class="player-sidebar"><div class="topline" style="margin-top:4px"><div><h2 style="margin:0">Speelsters</h2><p id="playerInfo">De lijst wordt geladen…</p></div></div><div class="player-search"><input id="playerSearch" type="search" placeholder="Zoek een speelster…" aria-label="Zoek een speelster"></div><div id="playerList" class="list"></div></aside><div id="evaluationPanel" class="eval-wrap hidden"></div></div>
+<div class="stats"><div class="stat"><span>Toegewezen speelsters</span><b id="playerCount">—</b></div><div class="stat"><span>Jouw rol</span><b id="coachRole" style="font-size:20px">—</b></div><div class="stat"><span>Ingevulde evaluaties</span><b id="completedEvalCount">—</b></div><div class="stat"><span>Speelsters zonder evaluatie</span><b id="missingEvalCount">—</b></div></div><div id="adminTools" class="hidden" style="margin:18px 0"><button id="manageAssignmentsBtn" class="primary" type="button">Adminpanel openen</button></div>
+<div id="manageAssignmentsPanel" class="eval-wrap hidden">
+ <div class="topline"><div><h2>Adminpanel SKE Girls</h2><p>Beheer coaches, speelsters, koppelingen en evaluaties.</p></div><button id="closeAssignments" class="secondary" type="button">Sluiten</button></div>
+ <div class="admin-tab-nav" role="tablist" aria-label="Adminonderdelen">
+  <button id="adminCoachesTabBtn" class="secondary active" type="button" aria-selected="true">Coaches</button>
+  <button id="managePlayersBtn" class="secondary" type="button" aria-selected="false">Speelsters</button>
+  <button id="adminAssignmentsTabBtn" class="secondary" type="button" aria-selected="false">Coach-speelster koppelingen</button>
+  <button id="teamOverviewBtn" class="secondary" type="button" aria-selected="false">Teamoverzicht</button>
+  <button id="adminPrintTabBtn" class="secondary" type="button" aria-selected="false">Beoordelingen afdrukken</button>
+ </div>
+ <div id="adminCoachesTab" class="admin-tab-panel">
+  <div class="admin-grid"><section class="admin-box"><h3>Coach toevoegen</h3><p class="small-muted">Maak een persoonlijke uitnodigingslink. Je stuurt die zelf door via WhatsApp of e-mail; er wordt geen e-mail verstuurd door Supabase.</p><form id="inviteCoachForm"><label for="newCoachName">NAAM COACH</label><input id="newCoachName" type="text" maxlength="100" required placeholder="Voornaam en familienaam"><label for="newCoachEmail">E-MAILADRES</label><input id="newCoachEmail" type="email" required placeholder="coach@voorbeeld.be"><button id="inviteCoachBtn" class="primary" type="submit">Maak uitnodigingslink</button></form><div id="inviteCoachNotice" class="notice hidden"></div><div id="inviteLinkBox" class="hidden"><label for="inviteLinkInput">PERSOONLIJKE UITNODIGINGSLINK</label><input id="inviteLinkInput" type="text" readonly><div class="actions"><button id="copyInviteLinkBtn" class="secondary" type="button">Kopieer link</button></div><p class="small-muted">Stuur deze link alleen naar de bedoelde coach. De link is persoonlijk en tijdelijk geldig.</p></div></section><section class="admin-box"><h3>Alle coaches</h3><div id="adminCoachList" class="admin-list">Coaches laden…</div></section></div>
+  <div class="actions"><button id="coachProgressBtn" class="secondary" type="button">Voortgang trainers bekijken</button></div>
+  <div id="coachProgressPanel" class="eval-wrap hidden"><div class="topline"><div><h2>Voortgang per trainer</h2><p>Bekijk per evaluatieperiode wie al een beoordeling heeft bewaard en welke speelsters nog ontbreken.</p></div><button id="closeCoachProgress" class="secondary" type="button">Sluiten</button></div><label for="coachProgressPeriod">EVALUATIEPERIODE</label><select id="coachProgressPeriod" style="width:100%;max-width:260px;padding:12px;border:1px solid var(--line);border-radius:9px;font-size:15px"></select><div id="coachProgressNotice" class="notice hidden"></div><div id="coachProgressList" class="admin-grid"></div></div>
+
+ </div>
+ <div id="adminPlayersTab" class="admin-tab-panel hidden">
+  <div id="managePlayersPanel" class="eval-wrap"><div class="topline"><div><h2>Speelsters beheren</h2><p>Voeg speelsters toe en wijs ze meteen toe aan één of meerdere trainers via een CSV-bestand.</p></div><button id="closeManagePlayers" class="secondary" type="button">Sluiten</button></div><div class="notice">Gebruik kolommen Speelster en Coach. Zet een speelster op meerdere rijen als ze aan meerdere trainers wordt toegewezen. Bestaande speelsters en koppelingen worden herkend. Er wordt niets verwijderd.</div><label for="playersCsv">KIES CSV-BESTAND</label><input id="playersCsv" type="file" accept=".csv,text/csv"><p id="playersCsvInfo">Nog geen bestand gekozen.</p><div class="actions"><button id="importPlayersBtn" class="primary" type="button" disabled>Importeer speelsters</button></div><div id="playersImportNotice" class="notice hidden"></div><section class="admin-box"><h3>Speelsters verwijderen</h3><p class="small-muted">Een speelster verwijderen wist ook haar evaluaties en trainerkoppelingen. Dit kan niet ongedaan worden gemaakt.</p><div id="adminDeletePlayerList" class="admin-list">Speelsters laden…</div><div id="deletePlayerNotice" class="notice hidden"></div></section></div>
+
+ </div>
+ <div id="adminAssignmentsTab" class="admin-tab-panel hidden">
+  <section class="admin-box"><h3>Speelsters aan trainer koppelen</h3><label for="adminCoachSelect">KIES TRAINER</label><select id="adminCoachSelect" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;font-size:15px"></select><p class="small-muted">Vink aan welke speelsters deze trainer mag evalueren. Andere trainers hun koppelingen blijven behouden.</p><div id="adminPlayerChecks" class="admin-list"></div><div class="actions"><button id="saveAssignmentsBtn" class="primary" type="button">Koppelingen bewaren</button></div><div id="assignmentNotice" class="notice hidden"></div></section>
+ </div>
+ <div id="adminTeamTab" class="admin-tab-panel hidden">
+  <div id="teamOverviewPanel" class="eval-wrap"><div class="topline"><div><h2>Teamoverzicht</h2><p>Gemiddelde scores van de meest recente evaluatie per speelster.</p></div><button id="closeTeamOverview" class="secondary" type="button">Sluiten</button></div><div id="teamOverviewContent"></div>
+ </div>
+ <div id="adminPrintTab" class="admin-tab-panel hidden">
+  <section class="admin-box"><h3>Alle beoordelingen afdrukken</h3><p class="small-muted">Maak één volledig rapport met de beoordelingen van alle speelsters. Je kunt het rapport daarna afdrukken of als PDF bewaren.</p><button id="exportAllEvaluationsBtn" class="primary" type="button">Alle beoordelingen afdrukken (PDF)</button></section>
+ </div>
+</div><div class="workspace-grid"><aside class="player-sidebar"><div class="topline" style="margin-top:4px"><div><h2 style="margin:0">Speelsters</h2><p id="playerInfo">De lijst wordt geladen…</p></div></div><div class="player-search"><input id="playerSearch" type="search" placeholder="Zoek een speelster…" aria-label="Zoek een speelster"></div><div id="playerList" class="list"></div></aside><div id="evaluationPanel" class="eval-wrap hidden"></div></div>
 <div id="appNotice" class="notice hidden"></div>
 </section>
 </main><footer>SKE GIRLS EERNEGEM · INTERN TRAINERSPLATFORM</footer>
@@ -261,6 +291,12 @@ async function inviteNewCoach(event){
   await loadAdminManagement();
  }catch(e){message("inviteCoachNotice","Coach toevoegen mislukt: "+e.message,true);}
  finally{btn.disabled=false;btn.textContent="Maak uitnodigingslink";}
+}
+function switchAdminTab(tab){
+ const tabs={coaches:"adminCoachesTab",players:"adminPlayersTab",assignments:"adminAssignmentsTab",team:"adminTeamTab",print:"adminPrintTab"};
+ Object.entries(tabs).forEach(([key,id])=>$(id).classList.toggle("hidden",key!==tab));
+ const buttons={coaches:"adminCoachesTabBtn",players:"managePlayersBtn",assignments:"adminAssignmentsTabBtn",team:"teamOverviewBtn",print:"adminPrintTabBtn"};
+ Object.entries(buttons).forEach(([key,id])=>{const b=$(id);b.classList.toggle("active",key===tab);b.setAttribute("aria-selected",key===tab?"true":"false");});
 }
 async function openAdminManagement(){
  if(!activeCoach||activeCoach.role!=="admin"){message("appNotice","Alleen de administrator kan coaches en speelsters beheren.",true);return;}
@@ -949,13 +985,14 @@ $("changePasswordForm").addEventListener("submit",async e=>{
 $("logoutBtn").addEventListener("click",async()=>{if(client)await client.auth.signOut()});
 $("managePlayersBtn").addEventListener("click",async()=>{
   if(!activeCoach||activeCoach.role!=="admin"){message("appNotice","Alleen de administrator kan speelsters beheren of importeren.",true);return;}
-  $("managePlayersPanel").classList.remove("hidden");
-  $("managePlayersPanel").scrollIntoView({behavior:"smooth",block:"start"});
+  switchAdminTab("players");
   await loadAdminManagement();
 });
 $("manageAssignmentsBtn").addEventListener("click",openAdminManagement);
-$("teamOverviewBtn").addEventListener("click",async()=>{$("teamOverviewPanel").classList.remove("hidden");$("teamOverviewPanel").scrollIntoView({behavior:"smooth",block:"start"});await loadTeamOverview();});
-$("closeTeamOverview").addEventListener("click",()=>$("teamOverviewPanel").classList.add("hidden"));
+$("teamOverviewBtn").addEventListener("click",async()=>{switchAdminTab("team");await loadTeamOverview();});
+$("adminCoachesTabBtn").addEventListener("click",()=>switchAdminTab("coaches"));
+$("adminAssignmentsTabBtn").addEventListener("click",()=>switchAdminTab("assignments"));
+$("adminPrintTabBtn").addEventListener("click",()=>switchAdminTab("print"));
 $("coachProgressBtn").addEventListener("click",async()=>{
  if(!activeCoach||activeCoach.role!=="admin"){message("appNotice","Alleen de administrator kan de voortgang van trainers bekijken.",true);return;}
  $("coachProgressPanel").classList.remove("hidden");$("coachProgressPanel").scrollIntoView({behavior:"smooth",block:"start"});await loadCoachProgress();
@@ -975,7 +1012,7 @@ $("copyInviteLinkBtn").addEventListener("click",async()=>{
 $("closeAssignments").addEventListener("click",()=>$("manageAssignmentsPanel").classList.add("hidden"));
 $("adminCoachSelect").addEventListener("change",renderAdminPlayerChecks);
 $("saveAssignmentsBtn").addEventListener("click",saveAdminAssignments);
-$("closeManagePlayers").addEventListener("click",()=> $("managePlayersPanel").classList.add("hidden"));
+$("closeManagePlayers").addEventListener("click",()=>switchAdminTab("coaches"));
 $("playersCsv").addEventListener("change",e=>previewPlayerCsv(e.target.files[0]));
 $("importPlayersBtn").addEventListener("click",importPlayers);
 init();

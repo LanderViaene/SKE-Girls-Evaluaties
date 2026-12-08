@@ -412,7 +412,21 @@ async function loadEvaluationHistory(player){
   const open=document.createElement("button");open.type="button";open.className="secondary";open.style.marginLeft="10px";open.textContent="Bekijken";
   open.addEventListener("click",()=>loadEvaluationIntoForm(row));
   const pdf=document.createElement("button");pdf.type="button";pdf.className="secondary";pdf.style.marginLeft="8px";pdf.textContent="PDF afdrukken";pdf.addEventListener("click",()=>printEvaluation(row,player));
-  item.append(title,open,pdf);list.appendChild(item);
+  item.append(title,open,pdf);
+  if(activeCoach&&activeCoach.role==="admin"){
+   const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.style.marginLeft="8px";remove.textContent="Verwijderen";remove.style.color="#a12d36";
+   remove.addEventListener("click",async()=>{
+    const label=periodLabel(month)+" · "+date;
+    if(!window.confirm("Wil je deze evaluatie van "+player.name+" ("+label+") definitief verwijderen? Dit kan niet ongedaan worden gemaakt."))return;
+    remove.disabled=true;remove.textContent="Verwijderen…";
+    const {error:deleteError}=await client.from("evaluations").delete().eq("id",row.id);
+    if(deleteError){message("appNotice","Evaluatie verwijderen mislukt: "+deleteError.message,true);remove.disabled=false;remove.textContent="Verwijderen";return;}
+    message("appNotice","De evaluatie van "+player.name+" ("+label+") is verwijderd.");
+    await renderEvaluation(player);
+   });
+   item.appendChild(remove);
+  }
+  list.appendChild(item);
  });
  selectEvaluationPeriod($("evalMonth").value);
 }

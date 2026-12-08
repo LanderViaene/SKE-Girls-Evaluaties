@@ -23,7 +23,7 @@ button:disabled{opacity:.55;cursor:not-allowed}.notice{padding:12px;border-radiu
 .stat{background:#f5f8fc;padding:18px;border-radius:12px}.stat b{display:block;font-size:28px;color:var(--blue)}
 .list{margin-top:18px;border-top:1px solid var(--line)}.player{padding:12px 4px;border-bottom:1px solid var(--line)}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:28px}
-.player{display:flex;justify-content:space-between;align-items:center;gap:12px}.player button{padding:8px 12px}.eval-wrap{margin-top:24px;border-top:2px solid var(--line);padding-top:22px}.eval-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.eval-meta label{margin:8px 0 5px}.eval-meta input{padding:10px}.category{margin-top:20px}.category h3{color:var(--blue);border-bottom:2px solid var(--yellow);padding-bottom:8px}.criteria{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.criterion{padding:10px;background:#f6f8fb;border-radius:10px}.criterion label{margin:0 0 6px;letter-spacing:0;font-size:13px}.scoreline{display:flex;align-items:center;gap:10px}.scoreline input{width:78px;padding:8px}.stars{display:inline-flex;gap:2px}.star-btn{background:transparent;color:#d5dce5;padding:0 1px;font-size:21px;line-height:1;cursor:pointer}.star-btn.on{color:#e6ad16}.star-btn:focus-visible{outline:2px solid var(--blue);border-radius:3px}.eval-text{margin-top:14px}.eval-text textarea{width:100%;min-height:75px;border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit}.totals{background:#eef4fb;padding:14px;border-radius:10px;margin-top:18px;font-weight:bold}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.player{display:flex;justify-content:space-between;align-items:center;gap:12px}.player button{padding:8px 12px}.eval-wrap{margin-top:24px;border-top:2px solid var(--line);padding-top:22px}.eval-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.eval-meta label{margin:8px 0 5px}.eval-meta input{padding:10px}.category{margin-top:20px}.category h3{color:var(--blue);border-bottom:2px solid var(--yellow);padding-bottom:8px}.criteria{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.criterion{padding:10px;background:#f6f8fb;border-radius:10px}.criterion label{margin:0 0 6px;letter-spacing:0;font-size:13px}.scoreline{display:flex;align-items:center;gap:10px}.scoreline input{width:78px;padding:8px}.stars{display:inline-flex;gap:2px}.star-btn{display:inline-block!important;position:relative;z-index:2;background:transparent!important;border:0!important;color:#d5dce5;padding:2px 3px!important;margin:0!important;font-size:25px!important;line-height:1;cursor:pointer;pointer-events:auto;touch-action:manipulation}.star-btn.on{color:#e6ad16}.star-btn:focus-visible{outline:2px solid var(--blue);border-radius:3px}.eval-text{margin-top:14px}.eval-text textarea{width:100%;min-height:75px;border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit}.totals{background:#eef4fb;padding:14px;border-radius:10px;margin-top:18px;font-weight:bold}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 </style>
 </head>
 <body>
@@ -107,7 +107,16 @@ async function renderEvaluation(player){
  $("evalDate").value=date.toISOString().slice(0,10);
  $("evalMonth").addEventListener("change",()=>selectEvaluationPeriod($("evalMonth").value));
  panel.querySelectorAll(".score-input").forEach(input=>input.addEventListener("input",()=>{updateStars(input);updateTotals()}));
- panel.querySelectorAll(".star-btn").forEach(star=>star.addEventListener("click",()=>{const input=star.closest(".scoreline").querySelector(".score-input");input.value=star.dataset.score;updateStars(input);updateTotals()}));
+ panel.addEventListener("click",event=>{
+  const star=event.target.closest(".star-btn");
+  if(!star || !panel.contains(star))return;
+  event.preventDefault();
+  const line=star.parentElement.parentElement;
+  const input=line.querySelector(".score-input");
+  if(!input)return;
+  input.value=Number(star.getAttribute("data-score"));
+  input.dispatchEvent(new Event("input",{bubbles:true}));
+ });
  $("saveEval").addEventListener("click",saveEvaluation);updateTotals();
  await loadEvaluationHistory(player);
 }

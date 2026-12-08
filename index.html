@@ -93,7 +93,7 @@ async function showDashboard(session){
 
 
 function parsePlayerCsv(text){
- const lines=text.replace(/^\\uFEFF/,"").split(/\\r?\\n/).filter(line=>line.trim());
+ const lines=text.replace(/^\uFEFF/,"").split(/\r?\n/).filter(line=>line.trim());
  if(!lines.length)return [];
  const delimiter=(lines[0].match(/;/g)||[]).length>(lines[0].match(/,/g)||[]).length?";":",";
  const rows=lines.map(line=>{const cells=[];let value="",quoted=false;for(let i=0;i<line.length;i++){const ch=line[i];if(ch==='"'&&quoted&&line[i+1]==='"'){value+='"';i++;}else if(ch==='"')quoted=!quoted;else if(ch===delimiter&&!quoted){cells.push(value.trim());value="";}else value+=ch;}cells.push(value.trim());return cells;});
@@ -171,7 +171,7 @@ async function loadEvaluationHistory(player){
  const {data:rows,error}=await client.from("evaluations").select("*").eq("player_id",player.id).order("evaluation_date",{ascending:false});
  if(error){box.innerHTML='<h3>Gedeelde beoordelingen</h3><p>Beoordelingsgeschiedenis kon niet worden geladen: '+escapeHtml(error.message)+'</p>';return}
  evaluationRows=rows||[];
- if(!evaluationRows.length){box.innerHTML='<h3>Jouw eerdere beoordelingen</h3><p>Je hebt deze speelster nog niet geëvalueerd.</p>';selectEvaluationPeriod($("evalMonth").value);return}
+ if(!evaluationRows.length){box.innerHTML='<h3>Gedeelde beoordelingen</h3><p>Er is nog geen gedeelde beoordeling voor deze speelster in deze periode.</p>';selectEvaluationPeriod($("evalMonth").value);return}
  box.innerHTML='<h3>Jouw eerdere beoordelingen ('+evaluationRows.length+')</h3><div id="historyList"></div>';
  const list=$("historyList");
  evaluationRows.forEach(row=>{

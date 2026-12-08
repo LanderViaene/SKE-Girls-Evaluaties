@@ -335,10 +335,10 @@ async function renderEvaluation(player){
  html+='<div id="historyBox" class="eval-text"><h3>Eerdere beoordelingen</h3><p>Opgeslagen beoordelingen worden geladen…</p></div>';
  html+='<div class="eval-meta"><div><label>EVALUATIEPERIODE</label><select id="evalMonth" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;font-size:16px"><option value="">Kies een periode</option></select></div></div>';
  Object.entries(CRITERIA).forEach(([group,items])=>{html+='<section class="category"><h3>'+group+' <small id="sub-'+group+'"></small></h3><div class="criteria">';
- items.forEach((item,i)=>{const id='s'+Object.keys(CRITERIA).indexOf(group)+'_'+i;html+='<div class="criterion"><label for="'+id+'">'+escapeHtml(item)+'</label><div class="scoreline"><input id="'+id+'" class="score-input" type="number" min="0" max="10" step="0.5" value="0" data-group="'+group+'" data-criterion="'+escapeHtml(item)+'"><span class="stars" id="stars-'+id+'" role="group" aria-label="Geef score voor '+escapeHtml(item)+'"><button type="button" class="star-btn" data-score="2" aria-label="2 punten">★</button><button type="button" class="star-btn" data-score="4" aria-label="4 punten">★</button><button type="button" class="star-btn" data-score="6" aria-label="6 punten">★</button><button type="button" class="star-btn" data-score="8" aria-label="8 punten">★</button><button type="button" class="star-btn" data-score="10" aria-label="10 punten">★</button></span></div></div>'});
+ items.forEach((item,i)=>{const id='s'+Object.keys(CRITERIA).indexOf(group)+'_'+i;html+='<div class="criterion"><label for="'+id+'">'+escapeHtml(item)+'</label><div class="scoreline"><input id="'+id+'" class="score-input" type="number" min="0" max="10" step="0.5" value="" required data-group="'+group+'" data-criterion="'+escapeHtml(item)+'"><span class="stars" id="stars-'+id+'" role="group" aria-label="Geef score voor '+escapeHtml(item)+'"><button type="button" class="star-btn" data-score="2" aria-label="2 punten">★</button><button type="button" class="star-btn" data-score="4" aria-label="4 punten">★</button><button type="button" class="star-btn" data-score="6" aria-label="6 punten">★</button><button type="button" class="star-btn" data-score="8" aria-label="8 punten">★</button><button type="button" class="star-btn" data-score="10" aria-label="10 punten">★</button></span></div></div>'});
  html+='</div></section>'});
  html+='<div class="totals" id="evalTotals">Totaal: 0 / 430 · 0%</div>';
- html+='<div class="eval-text"><label for="evalOverall">OVERALL</label><textarea id="evalOverall" placeholder="Algemene beoordeling…"></textarea></div><div class="eval-text"><label for="evalConclusion">CONCLUSIE</label><textarea id="evalConclusion" placeholder="Conclusie…"></textarea></div><div class="eval-text"><label for="evalAttention">AANDACHTSPUNTEN</label><textarea id="evalAttention" placeholder="Werkpunten voor de komende periode…"></textarea></div>';
+ html+='<div class="eval-text"><label for="evalOverall">OVERALL</label><textarea id="evalOverall" required placeholder="Algemene beoordeling…"></textarea></div><div class="eval-text"><label for="evalConclusion">CONCLUSIE</label><textarea id="evalConclusion" required placeholder="Conclusie…"></textarea></div><div class="eval-text"><label for="evalAttention">AANDACHTSPUNTEN</label><textarea id="evalAttention" required placeholder="Werkpunten voor de komende periode…"></textarea></div>';
  html+='<div class="actions"><button type="button" class="primary" id="saveEval">Bewaar beoordeling</button></div><div id="saveNotice" class="notice hidden"></div>';
  panel.innerHTML=html;
  $("closeEval").addEventListener("click",()=>panel.classList.add("hidden"));
@@ -650,7 +650,7 @@ function selectEvaluationPeriod(period){
  const existing=evaluationRows.find(r=>String(r.Month||r.month||"").slice(0,7)===period);
  if(existing){loadEvaluationIntoForm(existing);message("saveNotice","Deze periode bestaat al. Alle toegewezen trainers kunnen dezelfde evaluatie aanpassen.");return}
  editingEvaluationId=null;
- document.querySelectorAll(".score-input").forEach(input=>{input.value=0;updateStars(input)});
+ document.querySelectorAll(".score-input").forEach(input=>{input.value="";updateStars(input)});
  $("evalOverall").value="";$("evalConclusion").value="";$("evalAttention").value="";
  $("saveEval").textContent="Bewaar beoordeling";$("evalTotals").textContent="Totaal: 0 / 430 · 0%";
  updateTotals();
@@ -660,7 +660,7 @@ function loadEvaluationIntoForm(row){
  const scores=row.scores||{};
  document.querySelectorAll(".score-input").forEach(input=>{
   const group=input.dataset.group,criterion=input.dataset.criterion;
-  const value=scores[group]&&scores[group][criterion]!==undefined?scores[group][criterion]:0;
+  const value=scores[group]&&scores[group][criterion]!==undefined?scores[group][criterion]:"";
   input.value=value;
   updateStars(input);
  });
@@ -697,6 +697,18 @@ async function saveEvaluation(){
  const btn=$("saveEval");btn.disabled=true;btn.textContent="Bezig met bewaren…";
  try{
   if(!activePlayer||!activeCoach||!activeCoachUserId)throw new Error("Je sessie of speelster kon niet worden herkend. Meld opnieuw aan.");
+  const scoreInputs=[...document.querySelectorAll(".score-input")];
+  const missingScore=scoreInputs.find(input=>input.value.trim()==="");
+  if(missingScore){
+   const label=document.querySelector('label[for="'+missingScore.id+'"]')?.textContent||"een beoordelingscriterium";
+   missingScore.focus();
+   throw new Error("Vul eerst alle scores in. Er ontbreekt nog een score bij: "+label+".");
+  }
+  const invalidScore=scoreInputs.find(input=>!input.checkValidity());
+  if(invalidScore){invalidScore.focus();throw new Error("Elke score moet tussen 0 en 10 liggen, in stappen van 0,5.");}
+  const requiredTextFields=[["evalOverall","Overall"],["evalConclusion","Conclusie"],["evalAttention","Aandachtspunten"]];
+  const missingText=requiredTextFields.find(([id])=>!$(id).value.trim());
+  if(missingText){$(missingText[0]).focus();throw new Error("Vul ook het veld '"+missingText[1]+"' onderaan in.");}
   const scores=collectScores();let total=0;Object.values(scores).forEach(group=>Object.values(group).forEach(v=>total+=v));
   const month=$("evalMonth").value;
   if(!["2026-12","2027-06"].includes(month))throw new Error("Kies als evaluatieperiode december 2026 of juni 2027.");

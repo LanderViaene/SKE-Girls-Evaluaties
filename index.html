@@ -21,9 +21,15 @@ button:disabled{opacity:.55;cursor:not-allowed}.notice{padding:12px;border-radiu
 .topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:22px 0}
 .stat{background:#f5f8fc;padding:18px;border-radius:12px}.stat b{display:block;font-size:28px;color:var(--blue)}
-.list{margin-top:18px;border-top:1px solid var(--line)}.player{padding:12px 4px;border-bottom:1px solid var(--line)}
+.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+.player{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;background:#f7f9fc;border:1px solid var(--line);border-radius:12px;min-width:0;transition:border-color .15s,box-shadow .15s}
+.player:hover{border-color:#9eb3cd;box-shadow:0 4px 14px #102b4b0d}
+.player-name{font-weight:700;color:var(--blue);overflow-wrap:anywhere}
+.player button{padding:9px 13px;white-space:nowrap;flex-shrink:0}
+.player-search{max-width:440px;margin-top:12px}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:28px}
-.player{display:flex;justify-content:space-between;align-items:center;gap:12px}.player button{padding:8px 12px}.eval-wrap{margin-top:24px;border-top:2px solid var(--line);padding-top:22px}.eval-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.eval-meta label{margin:8px 0 5px}.eval-meta input{padding:10px}.category{margin-top:20px}.category h3{color:var(--blue);border-bottom:2px solid var(--yellow);padding-bottom:8px}.criteria{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.criterion{padding:10px;background:#f6f8fb;border-radius:10px}.criterion label{margin:0 0 6px;letter-spacing:0;font-size:13px}.scoreline{display:flex;align-items:center;gap:10px}.scoreline input{width:78px;padding:8px}.stars{display:inline-flex;gap:2px}.star-btn{display:inline-block!important;position:relative;z-index:2;background:transparent!important;border:0!important;color:#d5dce5;padding:2px 3px!important;margin:0!important;font-size:25px!important;line-height:1;cursor:pointer;pointer-events:auto;touch-action:manipulation}.star-btn.on{color:#e6ad16}.star-btn:focus-visible{outline:2px solid var(--blue);border-radius:3px}.eval-text{margin-top:14px}.eval-text textarea{width:100%;min-height:75px;border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit}.totals{background:#eef4fb;padding:14px;border-radius:10px;margin-top:18px;font-weight:bold}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.eval-wrap{margin-top:24px;border-top:2px solid var(--line);padding-top:22px}
+@media(max-width:640px){.list{grid-template-columns:1fr}.player{padding:12px}.player button{padding:8px 10px}}.eval-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.eval-meta label{margin:8px 0 5px}.eval-meta input{padding:10px}.category{margin-top:20px}.category h3{color:var(--blue);border-bottom:2px solid var(--yellow);padding-bottom:8px}.criteria{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.criterion{padding:10px;background:#f6f8fb;border-radius:10px}.criterion label{margin:0 0 6px;letter-spacing:0;font-size:13px}.scoreline{display:flex;align-items:center;gap:10px}.scoreline input{width:78px;padding:8px}.stars{display:inline-flex;gap:2px}.star-btn{display:inline-block!important;position:relative;z-index:2;background:transparent!important;border:0!important;color:#d5dce5;padding:2px 3px!important;margin:0!important;font-size:25px!important;line-height:1;cursor:pointer;pointer-events:auto;touch-action:manipulation}.star-btn.on{color:#e6ad16}.star-btn:focus-visible{outline:2px solid var(--blue);border-radius:3px}.eval-text{margin-top:14px}.eval-text textarea{width:100%;min-height:75px;border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit}.totals{background:#eef4fb;padding:14px;border-radius:10px;margin-top:18px;font-weight:bold}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 </style>
 </head>
 <body>
@@ -42,7 +48,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:28px}
 <div class="stats"><div class="stat"><span>Speelsters</span><b id="playerCount">—</b></div><div class="stat"><span>Jouw rol</span><b id="coachRole" style="font-size:20px">—</b></div></div>
 <div id="adminTools" class="hidden" style="margin:18px 0"><button id="managePlayersBtn" class="secondary" type="button">Speelsters beheren</button></div>
 <div id="managePlayersPanel" class="eval-wrap hidden"><div class="topline"><div><h2>Speelsters beheren</h2><p>Voeg speelsters toe en wijs ze meteen toe aan één of meerdere trainers via een CSV-bestand.</p></div><button id="closeManagePlayers" class="secondary" type="button">Sluiten</button></div><div class="notice">Gebruik kolommen Speelster en Coach. Zet een speelster op meerdere rijen als ze aan meerdere trainers wordt toegewezen. Bestaande speelsters en koppelingen worden herkend. Er wordt niets verwijderd.</div><label for="playersCsv">KIES CSV-BESTAND</label><input id="playersCsv" type="file" accept=".csv,text/csv"><p id="playersCsvInfo">Nog geen bestand gekozen.</p><div class="actions"><button id="importPlayersBtn" class="primary" type="button" disabled>Importeer speelsters</button></div><div id="playersImportNotice" class="notice hidden"></div></div>
-<h2>Speelsters</h2><p id="playerInfo">De lijst wordt geladen…</p><div id="playerList" class="list"></div>
+<div class="topline" style="margin-top:24px"><div><h2 style="margin:0">Speelsters</h2><p id="playerInfo">De lijst wordt geladen…</p></div></div><div class="player-search"><input id="playerSearch" type="search" placeholder="Zoek een speelster…" aria-label="Zoek een speelster"></div><div id="playerList" class="list"></div>
 <div id="evaluationPanel" class="eval-wrap hidden"></div>
 <div id="appNotice" class="notice hidden"></div>
 </section>
@@ -85,9 +91,24 @@ async function showDashboard(session){
     if(error) throw new Error("Speelsters konden niet worden opgehaald: "+error.message);
     $("playerCount").textContent=(players||[]).length;
     $("playerInfo").textContent=(players||[]).length+" speelsters beschikbaar.";
-    $("playerList").innerHTML="";
-    (players||[]).forEach(p=>{const row=document.createElement("div");row.className="player";const name=document.createElement("span");name.textContent=p.name;const btn=document.createElement("button");btn.className="secondary";btn.textContent="Evalueren";btn.addEventListener("click",()=>renderEvaluation(p));row.append(name,btn);$("playerList").appendChild(row)});
-    if(!(players||[]).length)$("playerInfo").textContent="Er zijn nog geen speelsters beschikbaar voor dit account.";
+    const availablePlayers=players||[];
+    const playerList=$("playerList");
+    const renderPlayerList=(term="")=>{
+      const normalized=term.trim().toLocaleLowerCase("nl-BE");
+      const filtered=availablePlayers.filter(p=>String(p.name||"").toLocaleLowerCase("nl-BE").includes(normalized));
+      playerList.innerHTML="";
+      filtered.forEach(p=>{
+        const row=document.createElement("div");row.className="player";
+        const name=document.createElement("span");name.className="player-name";name.textContent=p.name;
+        const btn=document.createElement("button");btn.className="secondary";btn.type="button";btn.textContent="Evalueren";btn.addEventListener("click",()=>renderEvaluation(p));
+        row.append(name,btn);playerList.appendChild(row);
+      });
+      if(!filtered.length){const empty=document.createElement("p");empty.textContent=normalized?"Geen speelsters gevonden.":"Er zijn nog geen speelsters beschikbaar.";playerList.appendChild(empty);}
+    };
+    $("playerSearch").value="";
+    $("playerSearch").oninput=()=>renderPlayerList($("playerSearch").value);
+    renderPlayerList();
+    if(!availablePlayers.length)$("playerInfo").textContent="Er zijn nog geen speelsters beschikbaar voor dit account.";
   }catch(e){message("appNotice",e.message,true);$("playerInfo").textContent="Controleer de toegangsrechten (RLS) in Supabase indien nodig."}
 }
 

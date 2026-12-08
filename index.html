@@ -172,7 +172,7 @@ async function loadEvaluationHistory(player){
  if(error){box.innerHTML='<h3>Gedeelde beoordelingen</h3><p>Beoordelingsgeschiedenis kon niet worden geladen: '+escapeHtml(error.message)+'</p>';return}
  evaluationRows=rows||[];
  if(!evaluationRows.length){box.innerHTML='<h3>Gedeelde beoordelingen</h3><p>Er is nog geen gedeelde beoordeling voor deze speelster in deze periode.</p>';selectEvaluationPeriod($("evalMonth").value);return}
- box.innerHTML='<h3>Jouw eerdere beoordelingen ('+evaluationRows.length+')</h3><div id="historyList"></div>';
+ box.innerHTML='<h3>Gedeelde beoordelingen ('+evaluationRows.length+')</h3><div id="historyList"></div>';
  const list=$("historyList");
  evaluationRows.forEach(row=>{
   const item=document.createElement("div");item.className="criterion";item.style.marginBottom="8px";
@@ -212,7 +212,7 @@ function periodLabel(value){const v=String(value||"").slice(0,7);return v.endsWi
 function selectEvaluationPeriod(period){
  if(!period)return;
  const existing=evaluationRows.find(r=>String(r.Month||r.month||"").slice(0,7)===period);
- if(existing){loadEvaluationIntoForm(existing);message("saveNotice","Deze periode bestaat al. Je kunt de bestaande evaluatie aanpassen.");return}
+ if(existing){loadEvaluationIntoForm(existing);message("saveNotice","Deze periode bestaat al. Alle toegewezen trainers kunnen dezelfde evaluatie aanpassen.");return}
  editingEvaluationId=null;
  document.querySelectorAll(".score-input").forEach(input=>{input.value=0;updateStars(input)});
  $("evalMatches").value=0;$("evalOverall").value="";$("evalConclusion").value="";$("evalAttention").value="";
@@ -239,7 +239,7 @@ function loadEvaluationIntoForm(row){
  updateTotals();
  editingEvaluationId=row.id;
  $("saveEval").textContent="Wijzigingen bewaren";
- message("saveNotice","Je bekijkt nu een eerder opgeslagen beoordeling. De oorspronkelijke beoordeling blijft behouden.");
+ message("saveNotice","Je bekijkt de gedeelde beoordeling. Alle toegewezen trainers kunnen deze beoordeling aanpassen.");
 }
 function updateStars(input){
  const value=Math.max(0,Math.min(10,Number(input.value)||0));

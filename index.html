@@ -342,6 +342,7 @@ async function renderEvaluation(player){
  html+='<div class="actions"><button type="button" class="primary" id="saveEval">Bewaar beoordeling</button></div><div id="saveNotice" class="notice hidden"></div>';
  panel.innerHTML=html;
  $("closeEval").addEventListener("click",()=>panel.classList.add("hidden"));
+ const date=new Date();
  const allowedPeriods=["2026-12","2027-06"];
  allowedPeriods.forEach(period=>{const o=document.createElement("option");o.value=period;o.textContent=periodLabel(period);$("evalMonth").appendChild(o)});
  $("evalMonth").value="2026-12";

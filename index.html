@@ -99,7 +99,11 @@ async function showDashboard(session){
     if(coachError) throw new Error("Coachprofiel kon niet worden opgehaald: "+coachError.message);
     if(!coach){throw new Error("Er is geen coachprofiel gekoppeld aan dit account. Laat de beheerder je toevoegen aan de tabel coaches.");}
     activeCoach=coach; activeCoachUserId=session.user.id; $("welcome").textContent="Welkom, "+coach.display_name;
-    $("adminTools").classList.toggle("hidden",coach.role!=="admin");
+    const isAdmin = coach.role === "admin";
+    $("adminTools").classList.toggle("hidden",!isAdmin);
+    $("adminTools").style.display = isAdmin ? "flex" : "none";
+    $("manageAssignmentsPanel").classList.add("hidden");
+    $("managePlayersPanel").classList.add("hidden");
     $("coachRole").textContent=coach.role||"coach";
     let query=client.from("players").select("id,name").order("name");
     if(coach.role!=="admin"){
@@ -532,9 +536,16 @@ $("loginForm").addEventListener("submit",async e=>{
   $("loginBtn").disabled=false;$("loginBtn").textContent="Inloggen";
 });
 $("logoutBtn").addEventListener("click",async()=>{if(client)await client.auth.signOut()});
-$("managePlayersBtn").addEventListener("click",()=>{$("managePlayersPanel").classList.remove("hidden");$("managePlayersPanel").scrollIntoView({behavior:"smooth",block:"start"})});
+$("managePlayersBtn").addEventListener("click",()=>{
+  if(!activeCoach||activeCoach.role!=="admin"){message("appNotice","Alleen de administrator kan speelsters beheren of importeren.",true);return;}
+  $("managePlayersPanel").classList.remove("hidden");
+  $("managePlayersPanel").scrollIntoView({behavior:"smooth",block:"start"});
+});
 $("manageAssignmentsBtn").addEventListener("click",openAdminManagement);
-$("exportAllEvaluationsBtn").addEventListener("click",printAllEvaluations);
+$("exportAllEvaluationsBtn").addEventListener("click",()=>{
+  if(!activeCoach||activeCoach.role!=="admin"){message("appNotice","Alleen de administrator kan alle beoordelingen downloaden.",true);return;}
+  printAllEvaluations();
+});
 $("inviteCoachForm").addEventListener("submit",inviteNewCoach);
 $("copyInviteLinkBtn").addEventListener("click",async()=>{
  const input=$("inviteLinkInput");

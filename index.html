@@ -21,15 +21,18 @@ button:disabled{opacity:.55;cursor:not-allowed}.notice{padding:12px;border-radiu
 .topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:22px 0}
 .stat{background:#f5f8fc;padding:18px;border-radius:12px}.stat b{display:block;font-size:28px;color:var(--blue)}
-.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
-.player{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;background:#f7f9fc;border:1px solid var(--line);border-radius:12px;min-width:0;transition:border-color .15s,box-shadow .15s}
-.player:hover{border-color:#9eb3cd;box-shadow:0 4px 14px #102b4b0d}
-.player-name{font-weight:700;color:var(--blue);overflow-wrap:anywhere}
-.player button{padding:9px 13px;white-space:nowrap;flex-shrink:0}
-.player-search{max-width:440px;margin-top:12px}
+.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:20px}
+.player{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:17px 18px;background:#fff;border:1px solid #dce4ef;border-left:5px solid var(--yellow);border-radius:14px;min-width:0;box-shadow:0 3px 12px rgba(20,45,75,.06);transition:transform .15s,box-shadow .15s,border-color .15s}
+.player:hover{transform:translateY(-2px);border-color:#b9c9dc;box-shadow:0 7px 18px rgba(20,45,75,.12)}
+.player-person{display:flex;align-items:center;gap:13px;min-width:0}
+.player-avatar{width:44px;height:44px;min-width:44px;border-radius:50%;display:grid;place-items:center;background:#eaf1fa;color:var(--blue);font-size:17px;font-weight:800;border:2px solid #d7e3f2}
+.player-name{font-weight:750;color:#18395f;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.player button{padding:10px 14px;white-space:nowrap;flex-shrink:0;border-radius:9px;font-weight:700}
+.player-search{max-width:500px;margin-top:14px}
+.player-search input{padding:13px 15px;border-radius:11px;border:1px solid #cbd6e3;background:#fff}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:28px}
 .eval-wrap{margin-top:24px;border-top:2px solid var(--line);padding-top:22px}
-@media(max-width:640px){.list{grid-template-columns:1fr}.player{padding:12px}.player button{padding:8px 10px}}.eval-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.eval-meta label{margin:8px 0 5px}.eval-meta input{padding:10px}.category{margin-top:20px}.category h3{color:var(--blue);border-bottom:2px solid var(--yellow);padding-bottom:8px}.criteria{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.criterion{padding:10px;background:#f6f8fb;border-radius:10px}.criterion label{margin:0 0 6px;letter-spacing:0;font-size:13px}.scoreline{display:flex;align-items:center;gap:10px}.scoreline input{width:78px;padding:8px}.stars{display:inline-flex;gap:2px}.star-btn{display:inline-block!important;position:relative;z-index:2;background:transparent!important;border:0!important;color:#d5dce5;padding:2px 3px!important;margin:0!important;font-size:25px!important;line-height:1;cursor:pointer;pointer-events:auto;touch-action:manipulation}.star-btn.on{color:#e6ad16}.star-btn:focus-visible{outline:2px solid var(--blue);border-radius:3px}.eval-text{margin-top:14px}.eval-text textarea{width:100%;min-height:75px;border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit}.totals{background:#eef4fb;padding:14px;border-radius:10px;margin-top:18px;font-weight:bold}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+@media(max-width:700px){.list{grid-template-columns:1fr}.player{padding:14px}.player-name{font-size:15px}.player button{padding:9px 11px}}.eval-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.eval-meta label{margin:8px 0 5px}.eval-meta input{padding:10px}.category{margin-top:20px}.category h3{color:var(--blue);border-bottom:2px solid var(--yellow);padding-bottom:8px}.criteria{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.criterion{padding:10px;background:#f6f8fb;border-radius:10px}.criterion label{margin:0 0 6px;letter-spacing:0;font-size:13px}.scoreline{display:flex;align-items:center;gap:10px}.scoreline input{width:78px;padding:8px}.stars{display:inline-flex;gap:2px}.star-btn{display:inline-block!important;position:relative;z-index:2;background:transparent!important;border:0!important;color:#d5dce5;padding:2px 3px!important;margin:0!important;font-size:25px!important;line-height:1;cursor:pointer;pointer-events:auto;touch-action:manipulation}.star-btn.on{color:#e6ad16}.star-btn:focus-visible{outline:2px solid var(--blue);border-radius:3px}.eval-text{margin-top:14px}.eval-text textarea{width:100%;min-height:75px;border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit}.totals{background:#eef4fb;padding:14px;border-radius:10px;margin-top:18px;font-weight:bold}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 </style>
 </head>
 <body>
@@ -99,9 +102,12 @@ async function showDashboard(session){
       playerList.innerHTML="";
       filtered.forEach(p=>{
         const row=document.createElement("div");row.className="player";
+        const person=document.createElement("div");person.className="player-person";
+        const avatar=document.createElement("span");avatar.className="player-avatar";avatar.setAttribute("aria-hidden","true");avatar.textContent=String(p.name||"?").trim().charAt(0).toLocaleUpperCase("nl-BE");
         const name=document.createElement("span");name.className="player-name";name.textContent=p.name;
-        const btn=document.createElement("button");btn.className="secondary";btn.type="button";btn.textContent="Evalueren";btn.addEventListener("click",()=>renderEvaluation(p));
-        row.append(name,btn);playerList.appendChild(row);
+        person.append(avatar,name);
+        const btn=document.createElement("button");btn.className="primary";btn.type="button";btn.textContent="Bekijk / evalueer";btn.addEventListener("click",()=>renderEvaluation(p));
+        row.append(person,btn);playerList.appendChild(row);
       });
       if(!filtered.length){const empty=document.createElement("p");empty.textContent=normalized?"Geen speelsters gevonden.":"Er zijn nog geen speelsters beschikbaar.";playerList.appendChild(empty);}
     };

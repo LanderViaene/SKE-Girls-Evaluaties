@@ -30,7 +30,7 @@ button:disabled{opacity:.55;cursor:not-allowed}.notice{padding:12px;border-radiu
 footer{text-align:center;color:var(--muted);font-size:12px;padding:28px}
 .eval-wrap{margin-top:24px;border-top:2px solid var(--line);padding-top:22px}
 @media(max-width:900px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:620px){.list{grid-template-columns:1fr}}.eval-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.eval-meta label{margin:8px 0 5px}.eval-meta input{padding:10px}.category{margin-top:20px}.category h3{color:var(--blue);border-bottom:2px solid var(--yellow);padding-bottom:8px}.criteria{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.criterion{padding:10px;background:#f6f8fb;border-radius:10px}.criterion label{margin:0 0 6px;letter-spacing:0;font-size:13px}.scoreline{display:flex;align-items:center;gap:10px}.scoreline input{width:78px;padding:8px}.stars{display:inline-flex;gap:2px}.star-btn{display:inline-block!important;position:relative;z-index:2;background:transparent!important;border:0!important;color:#d5dce5;padding:2px 3px!important;margin:0!important;font-size:25px!important;line-height:1;cursor:pointer;pointer-events:auto;touch-action:manipulation}.star-btn.on{color:#e6ad16}.star-btn:focus-visible{outline:2px solid var(--blue);border-radius:3px}.eval-text{margin-top:14px}.eval-text textarea{width:100%;min-height:75px;border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit}.totals{background:#eef4fb;padding:14px;border-radius:10px;margin-top:18px;font-weight:bold}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+@media(max-width:620px){.list{grid-template-columns:1fr}}.eval-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.eval-meta label{margin:8px 0 5px}.eval-meta input{padding:10px}.category{margin-top:20px}.category h3{color:var(--blue);border-bottom:2px solid var(--yellow);padding-bottom:8px}.criteria{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.criterion{padding:10px;background:#f6f8fb;border-radius:10px}.criterion label{margin:0 0 6px;letter-spacing:0;font-size:13px}.scoreline{display:flex;align-items:center;gap:10px}.scoreline input{width:78px;padding:8px}.stars{display:inline-flex;gap:2px}.star-btn{display:inline-block!important;position:relative;z-index:2;background:transparent!important;border:0!important;color:#d5dce5;padding:2px 3px!important;margin:0!important;font-size:25px!important;line-height:1;cursor:pointer;pointer-events:auto;touch-action:manipulation}.star-btn.on{color:#e6ad16}.star-btn:focus-visible{outline:2px solid var(--blue);border-radius:3px}.eval-text{margin-top:14px}.eval-text textarea{width:100%;min-height:75px;border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit}.totals{background:#eef4fb;padding:14px;border-radius:10px;margin-top:18px;font-weight:bold}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:18px}.admin-box{background:#f6f8fb;border:1px solid var(--line);border-radius:12px;padding:16px}.admin-box h3{margin:0 0 10px;color:var(--blue)}.admin-list{display:grid;gap:7px}.admin-person{padding:9px 11px;background:white;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}.coach-check{display:flex;align-items:center;gap:10px;margin:0;padding:9px 10px;background:white;border:1px solid var(--line);border-radius:8px;font-size:14px;letter-spacing:0}.coach-check input{width:auto;margin:0}.small-muted{font-size:12px;color:var(--muted)}.player-actions{display:flex;gap:6px;flex-wrap:wrap;padding:0 4px 8px}.player-actions button{padding:7px 10px;font-size:12px}.player-name{padding-bottom:5px}
 </style>
 </head>
 <body>
@@ -47,8 +47,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:28px}
 <section id="appPanel" class="panel hidden">
 <div class="topline"><div><div class="eyebrow">TRAINERSPLATFORM</div><h1>Dashboard</h1><p id="welcome">Ingelogd</p></div><button id="logoutBtn" class="secondary">Uitloggen</button></div>
 <div class="stats"><div class="stat"><span>Speelsters</span><b id="playerCount">—</b></div><div class="stat"><span>Jouw rol</span><b id="coachRole" style="font-size:20px">—</b></div></div>
-<div id="adminTools" class="hidden" style="margin:18px 0"><button id="managePlayersBtn" class="secondary" type="button">Speelsters beheren</button></div>
-<div id="managePlayersPanel" class="eval-wrap hidden"><div class="topline"><div><h2>Speelsters beheren</h2><p>Voeg speelsters toe en wijs ze meteen toe aan één of meerdere trainers via een CSV-bestand.</p></div><button id="closeManagePlayers" class="secondary" type="button">Sluiten</button></div><div class="notice">Gebruik kolommen Speelster en Coach. Zet een speelster op meerdere rijen als ze aan meerdere trainers wordt toegewezen. Bestaande speelsters en koppelingen worden herkend. Er wordt niets verwijderd.</div><label for="playersCsv">KIES CSV-BESTAND</label><input id="playersCsv" type="file" accept=".csv,text/csv"><p id="playersCsvInfo">Nog geen bestand gekozen.</p><div class="actions"><button id="importPlayersBtn" class="primary" type="button" disabled>Importeer speelsters</button></div><div id="playersImportNotice" class="notice hidden"></div></div>
+<div id="adminTools" class="hidden" style="margin:18px 0;display:flex;gap:10px;flex-wrap:wrap"><button id="manageAssignmentsBtn" class="secondary" type="button">Coaches & speelsters beheren</button><button id="managePlayersBtn" class="secondary" type="button">CSV importeren</button></div>
+<div id="manageAssignmentsPanel" class="eval-wrap hidden"><div class="topline"><div><h2>Coaches & speelsters beheren</h2><p>Bekijk alle trainers en koppel per speelster één of meerdere coaches.</p></div><button id="closeAssignments" class="secondary" type="button">Sluiten</button></div><div class="admin-grid"><section class="admin-box"><h3>Alle coaches</h3><div id="adminCoachList" class="admin-list">Coaches laden…</div><p class="small-muted">Accounts worden hier getoond. Nieuwe loginaccounts maak je aan via de gebruikersbeheerfunctie van Supabase.</p></section><section class="admin-box"><h3>Speelster aan coaches koppelen</h3><label for="adminPlayerSelect">KIES SPEELSTER</label><select id="adminPlayerSelect" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;font-size:15px"></select><p class="small-muted">Vink alle trainers aan die deze speelster mogen evalueren.</p><div id="adminCoachChecks" class="admin-list"></div><div class="actions"><button id="saveAssignmentsBtn" class="primary" type="button">Koppelingen bewaren</button></div><div id="assignmentNotice" class="notice hidden"></div></section></div></div><div id="managePlayersPanel" class="eval-wrap hidden"><div class="topline"><div><h2>Speelsters beheren</h2><p>Voeg speelsters toe en wijs ze meteen toe aan één of meerdere trainers via een CSV-bestand.</p></div><button id="closeManagePlayers" class="secondary" type="button">Sluiten</button></div><div class="notice">Gebruik kolommen Speelster en Coach. Zet een speelster op meerdere rijen als ze aan meerdere trainers wordt toegewezen. Bestaande speelsters en koppelingen worden herkend. Er wordt niets verwijderd.</div><label for="playersCsv">KIES CSV-BESTAND</label><input id="playersCsv" type="file" accept=".csv,text/csv"><p id="playersCsvInfo">Nog geen bestand gekozen.</p><div class="actions"><button id="importPlayersBtn" class="primary" type="button" disabled>Importeer speelsters</button></div><div id="playersImportNotice" class="notice hidden"></div></div>
 <div class="topline" style="margin-top:24px"><div><h2 style="margin:0">Speelsters</h2><p id="playerInfo">De lijst wordt geladen…</p></div></div><div class="player-search"><input id="playerSearch" type="search" placeholder="Zoek een speelster…" aria-label="Zoek een speelster"></div><div id="playerList" class="list"></div>
 <div id="evaluationPanel" class="eval-wrap hidden"></div>
 <div id="appNotice" class="notice hidden"></div>
@@ -100,9 +100,11 @@ async function showDashboard(session){
       playerList.innerHTML="";
       filtered.forEach(p=>{
         const row=document.createElement("div");row.className="player";
-        const name=document.createElement("button");name.className="player-name";name.type="button";name.textContent=p.name;
-        name.addEventListener("click",()=>renderEvaluation(p));
-        row.appendChild(name);playerList.appendChild(row);
+        const name=document.createElement("div");name.className="player-name";name.textContent=p.name;
+        const actions=document.createElement("div");actions.className="player-actions";
+        const view=document.createElement("button");view.type="button";view.className="secondary";view.textContent="Bekijken";view.addEventListener("click",()=>renderEvaluation(p));
+        const evaluate=document.createElement("button");evaluate.type="button";evaluate.className="secondary";evaluate.textContent="Evalueren";evaluate.addEventListener("click",()=>renderEvaluation(p));
+        actions.append(view,evaluate);row.append(name,actions);playerList.appendChild(row);
       });
       if(!filtered.length){const empty=document.createElement("p");empty.textContent=normalized?"Geen speelsters gevonden.":"Er zijn nog geen speelsters beschikbaar.";playerList.appendChild(empty);}
     };
@@ -130,6 +132,66 @@ async function previewPlayerCsv(file){
  if(!file){$("playersCsvInfo").textContent="Nog geen bestand gekozen.";$("importPlayersBtn").disabled=true;return;}
  try{importedPlayerRows=parsePlayerCsv(await file.text());$("playersCsvInfo").textContent=importedPlayerRows.length+" rijen gevonden.";$("importPlayersBtn").disabled=importedPlayerRows.length===0;}
  catch(e){$("playersCsvInfo").textContent="Het bestand kon niet worden gelezen: "+e.message;$("importPlayersBtn").disabled=true;}
+}
+let adminPlayers=[],adminCoaches=[],adminLinks=[],selectedAdminPlayerId=null;
+async function openAdminManagement(){
+ if(!activeCoach||activeCoach.role!=="admin"){message("appNotice","Alleen de administrator kan coaches en speelsters beheren.",true);return;}
+ $("manageAssignmentsPanel").classList.remove("hidden");
+ $("manageAssignmentsPanel").scrollIntoView({behavior:"smooth",block:"start"});
+ await loadAdminManagement();
+}
+async function loadAdminManagement(){
+ try{
+  const [p,c,l]=await Promise.all([
+   client.from("players").select("id,name").order("name"),
+   client.from("coaches").select("id,display_name,role").order("display_name"),
+   client.from("coach_players").select("player_id,coach_user_id")
+  ]);
+  if(p.error)throw p.error;if(c.error)throw c.error;if(l.error)throw l.error;
+  adminPlayers=p.data||[];adminCoaches=c.data||[];adminLinks=l.data||[];
+  $("adminCoachList").innerHTML="";
+  adminCoaches.forEach(coach=>{
+   const item=document.createElement("div");item.className="admin-person";
+   const name=document.createElement("strong");name.textContent=coach.display_name||"Naam ontbreekt";
+   const role=document.createElement("div");role.className="small-muted";role.textContent=(coach.role==="admin"?"Administrator":"Coach")+" · account-ID: "+String(coach.id).slice(0,8)+"…";
+   item.append(name,role);$("adminCoachList").appendChild(item);
+  });
+  if(!adminCoaches.length)$("adminCoachList").textContent="Geen coaches gevonden.";
+  const select=$("adminPlayerSelect");select.innerHTML="";
+  adminPlayers.forEach(player=>{const option=document.createElement("option");option.value=player.id;option.textContent=player.name;select.appendChild(option)});
+  if(!adminPlayers.length)throw new Error("Er zijn geen speelsters gevonden.");
+  selectedAdminPlayerId=selectedAdminPlayerId&&adminPlayers.some(x=>x.id===selectedAdminPlayerId)?selectedAdminPlayerId:adminPlayers[0].id;
+  select.value=selectedAdminPlayerId;renderAdminCoachChecks();
+ }catch(e){message("assignmentNotice","Beheer kon niet worden geladen: "+e.message,true);}
+}
+function renderAdminCoachChecks(){
+ const playerId=$("adminPlayerSelect").value;selectedAdminPlayerId=playerId;
+ const assigned=new Set(adminLinks.filter(x=>x.player_id===playerId).map(x=>x.coach_user_id));
+ const host=$("adminCoachChecks");host.innerHTML="";
+ adminCoaches.forEach(coach=>{
+  const label=document.createElement("label");label.className="coach-check";
+  const input=document.createElement("input");input.type="checkbox";input.value=coach.id;input.checked=assigned.has(coach.id);
+  const name=document.createElement("span");name.textContent=coach.display_name+(coach.role==="admin"?" (admin)":"");
+  label.append(input,name);host.appendChild(label);
+ });
+ if(!adminCoaches.length)host.textContent="Er zijn geen coaches beschikbaar.";
+}
+async function saveAdminAssignments(){
+ const btn=$("saveAssignmentsBtn");btn.disabled=true;btn.textContent="Bezig…";
+ try{
+  if(!activeCoach||activeCoach.role!=="admin")throw new Error("Alleen de administrator mag koppelingen aanpassen.");
+  const playerId=$("adminPlayerSelect").value;
+  const wanted=new Set([...$("adminCoachChecks").querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value));
+  const current=new Set(adminLinks.filter(x=>x.player_id===playerId).map(x=>x.coach_user_id));
+  const add=[...wanted].filter(id=>!current.has(id));
+  const remove=[...current].filter(id=>!wanted.has(id));
+  if(remove.length){const {error}=await client.from("coach_players").delete().eq("player_id",playerId).in("coach_user_id",remove);if(error)throw error;}
+  if(add.length){const {error}=await client.from("coach_players").insert(add.map(id=>({player_id:playerId,coach_user_id:id})));if(error)throw error;}
+  const player=adminPlayers.find(x=>x.id===playerId);
+  message("assignmentNotice","De coachkoppelingen voor "+(player?.name||"de speelster")+" zijn bijgewerkt. "+add.length+" toegevoegd, "+remove.length+" verwijderd.");
+  await loadAdminManagement();
+ }catch(e){message("assignmentNotice","Bewaren mislukt: "+e.message,true);}
+ finally{btn.disabled=false;btn.textContent="Koppelingen bewaren";}
 }
 async function importPlayers(){
  const btn=$("importPlayersBtn");btn.disabled=true;btn.textContent="Bezig met importeren…";
@@ -355,6 +417,10 @@ $("loginForm").addEventListener("submit",async e=>{
 });
 $("logoutBtn").addEventListener("click",async()=>{if(client)await client.auth.signOut()});
 $("managePlayersBtn").addEventListener("click",()=>{$("managePlayersPanel").classList.remove("hidden");$("managePlayersPanel").scrollIntoView({behavior:"smooth",block:"start"})});
+$("manageAssignmentsBtn").addEventListener("click",openAdminManagement);
+$("closeAssignments").addEventListener("click",()=>$("manageAssignmentsPanel").classList.add("hidden"));
+$("adminPlayerSelect").addEventListener("change",renderAdminCoachChecks);
+$("saveAssignmentsBtn").addEventListener("click",saveAdminAssignments);
 $("closeManagePlayers").addEventListener("click",()=> $("managePlayersPanel").classList.add("hidden"));
 $("playersCsv").addEventListener("change",e=>previewPlayerCsv(e.target.files[0]));
 $("importPlayersBtn").addEventListener("click",importPlayers);

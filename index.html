@@ -44,6 +44,15 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:28px}
 <button class="primary" id="loginBtn" type="submit">Inloggen</button>
 </form><div id="loginNotice" class="notice hidden" role="status"></div>
 </section>
+<section id="invitePasswordPanel" class="panel login hidden">
+<div class="eyebrow">S.K. EERNEGEM</div><h1>Kies je wachtwoord</h1>
+<p>Je uitnodiging is bevestigd. Stel nu je persoonlijke wachtwoord in om je account te gebruiken.</p>
+<form id="invitePasswordForm">
+<label for="inviteNewPassword">NIEUW WACHTWOORD</label><input id="inviteNewPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Minstens 8 tekens">
+<label for="inviteConfirmPassword">BEVESTIG WACHTWOORD</label><input id="inviteConfirmPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Herhaal je wachtwoord">
+<button class="primary" id="invitePasswordBtn" type="submit">Wachtwoord instellen</button>
+</form><div id="invitePasswordNotice" class="notice hidden" role="status"></div>
+</section>
 <section id="appPanel" class="panel hidden">
 <div class="topline"><div><div class="eyebrow">TRAINERSPLATFORM</div><h1>Dashboard</h1><p id="welcome">Ingelogd</p></div><button id="logoutBtn" class="secondary">Uitloggen</button></div>
 <div class="stats"><div class="stat"><span>Speelsters</span><b id="playerCount">—</b></div><div class="stat"><span>Jouw rol</span><b id="coachRole" style="font-size:20px">—</b></div></div>
@@ -60,7 +69,7 @@ const SUPABASE_URL = "https://egmpmsibonrnwjztdeit.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Itn2k7O3GWlOIgC75lRxhA_EO7MeBZQ";
 const $ = id => document.getElementById(id);
 const loginPanel=$("loginPanel"), appPanel=$("appPanel");
-let client=null;
+let client=null, inviteFlowActive=false;
 const CRITERIA={
  "Wedstrijd":["Duelkracht","Aanspeelbaarheid","Creativiteit","Opgewektheid van geest","Doelgerichtheid/realisme","Anticipatievermogen","Voetbalvermogen","Speelgemak","Concentratievermogen","Spelinzicht","Polyvalentie","Vista/spellectuur"],
  "Mentaal":["Positieve ingesteldheid","Zelfkritiek/zelfanalyse","Winnaarstype","Verbale communicatie","Zelfvertrouwen","Zin voor initiatief","Enthousiasme","Werkkracht/inzet","Gedrag","Koelbloedigheid","Leiderschap","Progressiehonger","Teamgeest","Regelmaat","Durf/lef","Wilskracht/doorzettingsvermogen"],
@@ -68,9 +77,21 @@ const CRITERIA={
 };
 let activePlayer=null, activeCoach=null, activeCoachUserId=null, editingEvaluationId=null, evaluationRows=[], importedPlayerRows=[];
 function message(id,text,error=false){const el=$(id);el.textContent=text;el.classList.remove("hidden","error");if(error)el.classList.add("error")}
-function showLogin(){appPanel.classList.add("hidden");loginPanel.classList.remove("hidden")}
+function showLogin(){appPanel.classList.add("hidden");$("invitePasswordPanel").classList.add("hidden");loginPanel.classList.remove("hidden")}
+function isInviteCallback(){
+  const hashParams=new URLSearchParams(window.location.hash.replace(/^#/,""));
+  const queryParams=new URLSearchParams(window.location.search);
+  return hashParams.get("type")==="invite" || queryParams.get("invite")==="1";
+}
+function showInvitePassword(){
+  inviteFlowActive=true;
+  loginPanel.classList.add("hidden");appPanel.classList.add("hidden");
+  $("invitePasswordPanel").classList.remove("hidden");
+  $("invitePasswordNotice").classList.add("hidden");
+}
 async function showDashboard(session){
   if(!session){showLogin();return}
+  $("invitePasswordPanel").classList.add("hidden");
   loginPanel.classList.add("hidden");appPanel.classList.remove("hidden");
   $("welcome").textContent="Aangemeld als "+(session.user.email||"coach");
   try{
@@ -143,7 +164,7 @@ async function inviteNewCoach(event){
   const display_name=$("newCoachName").value.trim();
   const email=$("newCoachEmail").value.trim().toLowerCase();
   if(!display_name||!email)throw new Error("Vul zowel de naam als het e-mailadres in.");
-  const {data,error}=await client.functions.invoke("clever-action",{body:{display_name,email,redirect_to:window.location.origin+window.location.pathname}});
+  const {data,error}=await client.functions.invoke("clever-action",{body:{display_name,email,redirect_to:window.location.origin+window.location.pathname+"?invite=1"}});
   if(error)throw new Error(error.message||"De uitnodigingslink kon niet worden aangemaakt.");
   if(data?.error)throw new Error(data.error);
   if(!data?.action_link)throw new Error("Supabase heeft geen uitnodigingslink teruggegeven.");
@@ -470,9 +491,35 @@ async function init(){
   if(!window.supabase){message("loginNotice","De beveiligde databankbibliotheek kon niet laden. Controleer je internetverbinding en vernieuw de pagina.",true);$("loginBtn").disabled=true;return}
   client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   const {data:{session}}=await client.auth.getSession();
-  if(session) await showDashboard(session);
-  client.auth.onAuthStateChange((_event,session)=>{if(session)showDashboard(session);else showLogin()});
+  if(session && isInviteCallback()) showInvitePassword();
+  else if(session) await showDashboard(session);
+  client.auth.onAuthStateChange((event,session)=>{
+    if(session && (inviteFlowActive || isInviteCallback() || event==="PASSWORD_RECOVERY")) showInvitePassword();
+    else if(session) showDashboard(session);
+    else showLogin();
+  });
 }
+$("invitePasswordForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const btn=$("invitePasswordBtn");
+  const password=$("inviteNewPassword").value;
+  const confirmation=$("inviteConfirmPassword").value;
+  if(password.length<8){message("invitePasswordNotice","Kies een wachtwoord van minstens 8 tekens.",true);return}
+  if(password!==confirmation){message("invitePasswordNotice","De twee wachtwoorden zijn niet hetzelfde.",true);return}
+  btn.disabled=true;btn.textContent="Wachtwoord instellen…";
+  try{
+    const {error}=await client.auth.updateUser({password});
+    if(error)throw error;
+    inviteFlowActive=false;
+    window.history.replaceState({},document.title,window.location.pathname);
+    $("inviteNewPassword").value="";$("inviteConfirmPassword").value="";
+    const {data:{session}}=await client.auth.getSession();
+    if(!session)throw new Error("Je wachtwoord is ingesteld, maar je sessie ontbreekt. Meld opnieuw aan.");
+    await showDashboard(session);
+    message("appNotice","Je wachtwoord is ingesteld. Je kunt nu SKE Girls Evaluaties gebruiken.");
+  }catch(error){message("invitePasswordNotice","Wachtwoord instellen mislukt: "+error.message,true)}
+  finally{btn.disabled=false;btn.textContent="Wachtwoord instellen"}
+});
 $("loginForm").addEventListener("submit",async e=>{
   e.preventDefault();
   $("loginBtn").disabled=true;$("loginBtn").textContent="Bezig met aanmelden…";

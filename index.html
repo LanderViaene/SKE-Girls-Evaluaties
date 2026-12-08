@@ -301,13 +301,19 @@ function renderAdminDeletePlayers(){
 async function deletePlayerRecord(player){
  const ok=confirm("Speelster "+player.name+" definitief verwijderen? Alle evaluaties van deze speelster en alle trainerkoppelingen worden ook verwijderd.");
  if(!ok)return;
+ message("deletePlayerNotice","Bezig met verwijderen van "+player.name+"…");
  try{
-  await callAdminDelete({action:"delete_player",player_id:player.id});
+  const result=await callAdminDelete({action:"delete_player",player_id:player.id});
+  if(!result?.success)throw new Error("De server heeft geen bevestiging van de verwijdering teruggestuurd.");
   message("deletePlayerNotice",player.name+" en haar evaluaties zijn verwijderd.");
   await loadAdminManagement();
   const {data:{session}}=await client.auth.getSession();
   if(session)await showDashboard(session);
- }catch(e){message("deletePlayerNotice","Speelster verwijderen mislukt: "+e.message,true);}
+ }catch(e){
+  const detail=e?.message||String(e)||"Onbekende fout.";
+  message("deletePlayerNotice","Speelster verwijderen mislukt: "+detail,true);
+  alert("Speelster verwijderen mislukt:\n"+detail);
+ }
 }
 async function loadAdminManagement(){
  try{

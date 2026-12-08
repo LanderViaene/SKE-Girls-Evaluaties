@@ -314,31 +314,47 @@ async function openAdminManagement(){
  switchAdminTab("coaches");
  await loadAdminManagement();
 }
+
 async function callAdminDelete(body){
- const {data,error}=await client.functions.invoke("admin-delete",{body});
+ const {data:{session},error:sessionError}=await client.auth.getSession();
+
+ if(sessionError)throw new Error("Sessie controleren mislukt: "+sessionError.message);
+ if(!session?.access_token)throw new Error("Je bent niet meer aangemeld. Meld opnieuw aan.");
+
+ const {data,error}=await client.functions.invoke("admin-delete",{
+  body,
+  headers:{
+   Authorization:"Bearer "+session.access_token
+  }
+ });
+
  if(error){
-  let detail=error.message||"De server gaf een fout terug, maar geen leesbare foutmelding.";
+  let detail=error.message||"Onbekende fout.";
   const context=error.context;
   if(context){
    try{
-    let raw="";
-    if(typeof context.clone==="function")raw=await context.clone().text();
-    else if(typeof context.text==="function")raw=await context.text();
-    else if(typeof context==="string")raw=context;
+    const raw=typeof context.clone==="function"
+     ? await context.clone().text()
+     : typeof context.text==="function"
+      ? await context.text()
+      : "";
     if(raw){
-     try{const payload=JSON.parse(raw);detail=payload.error||payload.message||raw;}
-     catch(_){detail=raw;}
+     try{
+      const payload=JSON.parse(raw);
+      detail=payload.error||payload.message||raw;
+     }catch(_){
+      detail=raw;
+     }
     }
-   }catch(parseError){
-    detail+=" (De serverfout kon niet worden uitgelezen: "+String(parseError)+")";
-   }
+   }catch(_){}
   }
-  console.error("admin-delete fout",error,"context",context);
   throw new Error(detail);
  }
+
  if(data?.error)throw new Error(data.error);
  return data;
 }
+
 async function deleteCoachAccount(coach){
  if(coach.role==="admin"){message("assignmentNotice","Administratoraccounts kunnen niet via deze lijst worden verwijderd.",true);return;}
  const ok=confirm("Coach "+coach.display_name+" verwijderen? De coach verliest toegang en alle koppelingen verdwijnen. Bestaande evaluaties blijven behouden; de coachnaam wordt daar verwijderd.");

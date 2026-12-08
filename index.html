@@ -54,7 +54,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:28px}
 </form><div id="invitePasswordNotice" class="notice hidden" role="status"></div>
 </section>
 <section id="appPanel" class="panel hidden">
-<div class="topline"><div><div class="eyebrow">TRAINERSPLATFORM</div><h1>Dashboard</h1><p id="welcome">Ingelogd</p></div><button id="logoutBtn" class="secondary">Uitloggen</button></div>
+<div class="topline"><div><div class="eyebrow">TRAINERSPLATFORM</div><h1>Dashboard</h1><p id="welcome">Ingelogd</p></div><div class="actions" style="margin-top:0"><button id="changePasswordToggle" class="secondary" type="button">Wachtwoord wijzigen</button><button id="logoutBtn" class="secondary">Uitloggen</button></div></div><section id="changePasswordPanel" class="admin-box hidden" style="margin-top:18px"><h3>Wachtwoord wijzigen</h3><p class="small-muted">Kies een nieuw persoonlijk wachtwoord van minstens 8 tekens.</p><form id="changePasswordForm"><label for="newAccountPassword">NIEUW WACHTWOORD</label><input id="newAccountPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Minstens 8 tekens"><label for="confirmAccountPassword">BEVESTIG NIEUW WACHTWOORD</label><input id="confirmAccountPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Herhaal je nieuwe wachtwoord"><div class="actions"><button id="changePasswordBtn" class="primary" type="submit">Wachtwoord opslaan</button><button id="cancelPasswordChange" class="secondary" type="button">Annuleren</button></div></form><div id="changePasswordNotice" class="notice hidden" role="status"></div></section>
 <div class="stats"><div class="stat"><span>Speelsters</span><b id="playerCount">—</b></div><div class="stat"><span>Jouw rol</span><b id="coachRole" style="font-size:20px">—</b></div></div>
 <div id="adminTools" class="hidden" style="margin:18px 0;display:flex;gap:10px;flex-wrap:wrap"><button id="manageAssignmentsBtn" class="secondary" type="button">Coaches & speelsters beheren</button><button id="managePlayersBtn" class="secondary" type="button">CSV importeren</button><button id="exportAllEvaluationsBtn" class="secondary" type="button">Alle beoordelingen downloaden (PDF)</button></div>
 <div id="manageAssignmentsPanel" class="eval-wrap hidden"><div class="topline"><div><h2>Coaches & speelsters beheren</h2><p>Bekijk alle trainers en koppel per speelster één of meerdere coaches.</p></div><button id="closeAssignments" class="secondary" type="button">Sluiten</button></div><div class="admin-grid"><section class="admin-box"><h3>Coach toevoegen</h3><p class="small-muted">Maak een persoonlijke uitnodigingslink. Je stuurt die zelf door via WhatsApp of e-mail; er wordt geen e-mail verstuurd door Supabase.</p><form id="inviteCoachForm"><label for="newCoachName">NAAM COACH</label><input id="newCoachName" type="text" maxlength="100" required placeholder="Voornaam en familienaam"><label for="newCoachEmail">E-MAILADRES</label><input id="newCoachEmail" type="email" required placeholder="coach@voorbeeld.be"><button id="inviteCoachBtn" class="primary" type="submit">Maak uitnodigingslink</button></form><div id="inviteCoachNotice" class="notice hidden"></div><div id="inviteLinkBox" class="hidden"><label for="inviteLinkInput">PERSOONLIJKE UITNODIGINGSLINK</label><input id="inviteLinkInput" type="text" readonly><div class="actions"><button id="copyInviteLinkBtn" class="secondary" type="button">Kopieer link</button></div><p class="small-muted">Stuur deze link alleen naar de bedoelde coach. De link is persoonlijk en tijdelijk geldig.</p></div></section><section class="admin-box"><h3>Alle coaches</h3><div id="adminCoachList" class="admin-list">Coaches laden…</div></section><section class="admin-box"><h3>Speelster aan coaches koppelen</h3><label for="adminPlayerSelect">KIES SPEELSTER</label><select id="adminPlayerSelect" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;font-size:15px"></select><p class="small-muted">Vink alle trainers aan die deze speelster mogen evalueren.</p><div id="adminCoachChecks" class="admin-list"></div><div class="actions"><button id="saveAssignmentsBtn" class="primary" type="button">Koppelingen bewaren</button></div><div id="assignmentNotice" class="notice hidden"></div></section></div></div><div id="managePlayersPanel" class="eval-wrap hidden"><div class="topline"><div><h2>Speelsters beheren</h2><p>Voeg speelsters toe en wijs ze meteen toe aan één of meerdere trainers via een CSV-bestand.</p></div><button id="closeManagePlayers" class="secondary" type="button">Sluiten</button></div><div class="notice">Gebruik kolommen Speelster en Coach. Zet een speelster op meerdere rijen als ze aan meerdere trainers wordt toegewezen. Bestaande speelsters en koppelingen worden herkend. Er wordt niets verwijderd.</div><label for="playersCsv">KIES CSV-BESTAND</label><input id="playersCsv" type="file" accept=".csv,text/csv"><p id="playersCsvInfo">Nog geen bestand gekozen.</p><div class="actions"><button id="importPlayersBtn" class="primary" type="button" disabled>Importeer speelsters</button></div><div id="playersImportNotice" class="notice hidden"></div></div>
@@ -534,6 +534,31 @@ $("loginForm").addEventListener("submit",async e=>{
     if(error)message("loginNotice","Aanmelden mislukt: "+error.message,true);
   }
   $("loginBtn").disabled=false;$("loginBtn").textContent="Inloggen";
+});
+$("changePasswordToggle").addEventListener("click",()=>{
+  $("changePasswordPanel").classList.toggle("hidden");
+  $("changePasswordNotice").classList.add("hidden");
+  if(!$("changePasswordPanel").classList.contains("hidden"))$("newAccountPassword").focus();
+});
+$("cancelPasswordChange").addEventListener("click",()=>{
+  $("changePasswordPanel").classList.add("hidden");
+  $("changePasswordForm").reset();
+  $("changePasswordNotice").classList.add("hidden");
+});
+$("changePasswordForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const password=$("newAccountPassword").value;
+  const confirmation=$("confirmAccountPassword").value;
+  if(password.length<8){message("changePasswordNotice","Kies een wachtwoord van minstens 8 tekens.",true);return}
+  if(password!==confirmation){message("changePasswordNotice","De twee wachtwoorden zijn niet hetzelfde.",true);return}
+  const btn=$("changePasswordBtn");btn.disabled=true;btn.textContent="Wachtwoord aanpassen…";
+  try{
+    const {error}=await client.auth.updateUser({password});
+    if(error)throw error;
+    $("changePasswordForm").reset();
+    message("changePasswordNotice","Je wachtwoord is succesvol gewijzigd.");
+  }catch(error){message("changePasswordNotice","Wachtwoord wijzigen mislukt: "+error.message,true)}
+  finally{btn.disabled=false;btn.textContent="Wachtwoord opslaan"}
 });
 $("logoutBtn").addEventListener("click",async()=>{if(client)await client.auth.signOut()});
 $("managePlayersBtn").addEventListener("click",()=>{

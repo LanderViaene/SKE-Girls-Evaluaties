@@ -238,7 +238,15 @@ async function inviteNewCoach(event){
   if(error)throw new Error(error.message||"De uitnodigingslink kon niet worden aangemaakt.");
   if(data?.error)throw new Error(data.error);
   if(!data?.action_link)throw new Error("Supabase heeft geen uitnodigingslink teruggegeven.");
-  $("inviteLinkInput").value=data.action_link;
+  // Toon een SKE Girls-link; de eenmalige Supabase-token wordt op onze eigen pagina gecontroleerd.
+  const generatedUrl=new URL(data.action_link);
+  const tokenHash=generatedUrl.searchParams.get("token_hash")||generatedUrl.searchParams.get("token");
+  if(!tokenHash)throw new Error("De beveiligde uitnodiging bevat geen herkenbare verificatiecode. Maak de link opnieuw aan.");
+  const friendlyUrl=new URL(window.location.origin+window.location.pathname);
+  friendlyUrl.searchParams.set("invite","1");
+  friendlyUrl.searchParams.set("type","invite");
+  friendlyUrl.searchParams.set("token_hash",tokenHash);
+  $("inviteLinkInput").value=friendlyUrl.toString();
   $("inviteLinkBox").classList.remove("hidden");
   message("inviteCoachNotice","Uitnodigingslink aangemaakt voor "+email+". Kopieer de link en stuur hem zelf door. Er is geen e-mail verstuurd.");
   $("newCoachName").value="";
@@ -769,6 +777,20 @@ async function saveEvaluation(){
 async function init(){
   if(!window.supabase){message("loginNotice","De beveiligde databankbibliotheek kon niet laden. Controleer je internetverbinding en vernieuw de pagina.",true);$("loginBtn").disabled=true;return}
   client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  // Een uitnodigingslink op het SKE Girls-domein bevat de eenmalige token.
+  // Verifieer die rechtstreeks bij Supabase zonder de coach naar supabase.co te sturen.
+  const inviteParams=new URLSearchParams(window.location.search);
+  const inviteTokenHash=inviteParams.get("token_hash");
+  if(inviteTokenHash && inviteParams.get("type")==="invite"){
+    const {error:verifyError}=await client.auth.verifyOtp({token_hash:inviteTokenHash,type:"invite"});
+    if(verifyError){
+      showLogin();
+      message("loginNotice","Deze uitnodigingslink is ongeldig of verlopen. Vraag de administrator om een nieuwe link.",true);
+      return;
+    }
+    inviteFlowActive=true;
+    window.history.replaceState({},document.title,window.location.pathname+"?invite=1");
+  }
   const {data:{session}}=await client.auth.getSession();
   if(session && isInviteCallback()) showInvitePassword();
   else if(session && isPasswordRecoveryCallback()) await showPasswordRecovery(session);

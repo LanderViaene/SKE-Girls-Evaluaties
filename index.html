@@ -16,6 +16,7 @@
 html{scroll-behavior:smooth}
 body{margin:0;background:radial-gradient(ellipse at 8% 0%,rgba(255,212,71,.18),transparent 30%),radial-gradient(ellipse at 100% 12%,rgba(45,112,180,.12),transparent 28%),var(--bg);color:var(--ink);font:15px/1.6 'DM Sans',sans-serif;min-height:100vh}
 header{background:linear-gradient(115deg,#0d284c 0%,#123b70 58%,#1a5489 100%);color:white;padding:20px clamp(18px,4vw,48px);display:flex;align-items:center;gap:16px;border-bottom:5px solid var(--yellow);box-shadow:0 8px 26px rgba(11,39,73,.18);position:relative;overflow:hidden}
+.brand-link{display:flex;align-items:center;gap:16px;color:inherit;text-decoration:none;position:relative;z-index:1}.brand-link:focus-visible{outline:3px solid var(--yellow);outline-offset:5px;border-radius:8px}.brand-link:hover strong{color:var(--yellow)}
 header:after{content:"";position:absolute;width:260px;height:260px;border:1px solid rgba(255,255,255,.09);border-radius:50%;right:7%;top:-180px;box-shadow:0 0 0 28px rgba(255,255,255,.025),0 0 0 58px rgba(255,255,255,.02);pointer-events:none}
 .crest-logo{width:62px;height:62px;object-fit:contain;background:white;padding:5px;border-radius:17px;flex:0 0 auto;box-shadow:0 5px 16px rgba(0,0,0,.15)}
 header strong{display:block;letter-spacing:2px;font:800 21px/1.2 'Manrope',sans-serif}header small{display:block;opacity:.76;letter-spacing:2px;font-size:10px;font-weight:700;margin-top:4px}
@@ -80,7 +81,7 @@ footer{text-align:center;color:#8a9bb0;font-size:11px;font-weight:700;letter-spa
 </style>
 </head>
 <body>
-<header><img class="crest-logo" src="https://www.ske-eernegem.be/imgs/sk-eernegem-logo.svg" alt="Officieel logo van SK Eernegem"><div><strong>SKE GIRLS</strong><small>TRAINERSPLATFORM · EVALUATIES</small></div></header>
+<header><a class="brand-link" href="./" aria-label="Terug naar de startpagina"><img class="crest-logo" src="https://www.ske-eernegem.be/imgs/sk-eernegem-logo.svg" alt="Officieel logo van SK Eernegem"><div><strong>SKE GIRLS</strong><small>TRAINERSPLATFORM · EVALUATIES</small></div></a></header>
 <main>
 <section id="loginPanel" class="panel login">
 <div class="eyebrow">S.K. EERNEGEM</div><h1>Welkom terug</h1><p>Meld je aan om speelsters te evalueren.</p>

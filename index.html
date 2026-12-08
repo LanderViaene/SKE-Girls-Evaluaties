@@ -776,7 +776,7 @@ async function saveEvaluation(){
 
 async function init(){
   if(!window.supabase){message("loginNotice","De beveiligde databankbibliotheek kon niet laden. Controleer je internetverbinding en vernieuw de pagina.",true);$("loginBtn").disabled=true;return}
-  client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storage:window.sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   // Een uitnodigingslink op het SKE Girls-domein bevat de eenmalige token.
   // Verifieer die rechtstreeks bij Supabase zonder de coach naar supabase.co te sturen.
   const inviteParams=new URLSearchParams(window.location.search);

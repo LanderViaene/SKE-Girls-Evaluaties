@@ -271,8 +271,23 @@ async function openAdminManagement(){
 async function callAdminDelete(body){
  const {data,error}=await client.functions.invoke("admin-delete",{body});
  if(error){
-  let detail=error.message||"Onbekende fout.";
-  try{const context=error.context;if(context&&typeof context.json==="function"){const payload=await context.json();if(payload.error)detail=payload.error;}}catch(_){}
+  let detail=error.message||"De server gaf een fout terug, maar geen leesbare foutmelding.";
+  const context=error.context;
+  if(context){
+   try{
+    let raw="";
+    if(typeof context.clone==="function")raw=await context.clone().text();
+    else if(typeof context.text==="function")raw=await context.text();
+    else if(typeof context==="string")raw=context;
+    if(raw){
+     try{const payload=JSON.parse(raw);detail=payload.error||payload.message||raw;}
+     catch(_){detail=raw;}
+    }
+   }catch(parseError){
+    detail+=" (De serverfout kon niet worden uitgelezen: "+String(parseError)+")";
+   }
+  }
+  console.error("admin-delete fout",error,"context",context);
   throw new Error(detail);
  }
  if(data?.error)throw new Error(data.error);

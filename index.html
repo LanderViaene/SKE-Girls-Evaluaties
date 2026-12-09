@@ -944,12 +944,9 @@ async function init(){
     inviteFlowActive=true;
     window.history.replaceState({},document.title,window.location.pathname+"?invite=1");
   }
-  const {data:{session}}=await client.auth.getSession();
-  if(session && isInviteCallback()) showInvitePassword();
-  else if(session && isPasswordRecoveryCallback()) await showPasswordRecovery(session);
-  else if(session) await showDashboard(session);
+  // Registreer de auth-listener vóór getSession, zodat het PASSWORD_RECOVERY-event
+  // niet verloren gaat wanneer Supabase de herstel-link meteen bij het laden verwerkt.
   client.auth.onAuthStateChange(async(event,session)=>{
-    // De eerste sessie wordt hierboven al via getSession verwerkt; voorkom een dubbele dashboardlading.
     if(event==="INITIAL_SESSION")return;
     if(session && (inviteFlowActive || isInviteCallback())) showInvitePassword();
     else if(session && (event==="PASSWORD_RECOVERY" || isPasswordRecoveryCallback())) await showPasswordRecovery(session);
@@ -957,6 +954,10 @@ async function init(){
     else if(session) showDashboard(session);
     else showLogin();
   });
+  const {data:{session}}=await client.auth.getSession();
+  if(session && (inviteFlowActive || isInviteCallback())) showInvitePassword();
+  else if(session && (isPasswordRecoveryCallback() || passwordRecoveryActive)) await showPasswordRecovery(session);
+  else if(session) await showDashboard(session);
 }
 $("invitePasswordForm").addEventListener("submit",async e=>{
   e.preventDefault();

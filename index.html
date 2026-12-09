@@ -154,8 +154,9 @@ const CRITERIA={
  "Techniek":["Balvastheid/balbescherming","Wendbaarheid","Winnende duels","Basistechnieken 1ste aanpak LV","Traptechniek wreef RV","Traptechniek lob/voorzet RV","Traptechniek pass RV","Basistechnieken 1ste aanpak","Georiënteerde controle","Tackling gepast/ongepast","Inspeelpass","Algemeen balgevoel","Traptechniek wreef LV","Traptechniek lob/voorzet LV","Traptechniek pass LV"]
 };
 let activePlayer=null, activeCoach=null, activeCoachUserId=null, editingEvaluationId=null, evaluationRows=[], importedPlayerRows=[];
+let dashboardLoadVersion=0;
 function message(id,text,error=false){const el=$(id);el.textContent=text;el.classList.remove("hidden","error");if(error)el.classList.add("error")}
-function showLogin(){appPanel.classList.add("hidden");$("invitePasswordPanel").classList.add("hidden");loginPanel.classList.remove("hidden")}
+function showLogin(){dashboardLoadVersion++;appPanel.classList.add("hidden");$("invitePasswordPanel").classList.add("hidden");loginPanel.classList.remove("hidden")}
 function isInviteCallback(){
   const hashParams=new URLSearchParams(window.location.hash.replace(/^#/,""));
   const queryParams=new URLSearchParams(window.location.search);
@@ -183,6 +184,7 @@ function showInvitePassword(){
 
 async function showDashboard(session){
   if(!session){showLogin();return}
+  const loadVersion=++dashboardLoadVersion;
   $("invitePasswordPanel").classList.add("hidden");
   // Verberg beheerdersfuncties standaard, tot het coachprofiel is gecontroleerd.
   $("adminTools").hidden = true;
@@ -201,6 +203,7 @@ async function showDashboard(session){
   $("playerInfo").textContent="Toegewezen speelsters worden geladen...";
   try{
     const {data:coach,error:coachError}=await client.from("coaches").select("display_name,role").eq("id",session.user.id).maybeSingle();
+    if(loadVersion!==dashboardLoadVersion)return;
     if(coachError) throw new Error("Coachprofiel kon niet worden opgehaald: "+coachError.message);
     if(!coach){throw new Error("Er is geen coachprofiel gekoppeld aan dit account. Laat de beheerder je toevoegen aan de tabel coaches.");}
     activeCoach=coach; activeCoachUserId=session.user.id; $("welcome").textContent="Welkom, "+coach.display_name;
@@ -214,11 +217,13 @@ async function showDashboard(session){
     // Alle ingelogde coaches mogen alle speelsters zien en evalueren.
     // De lijst is niet langer afhankelijk van individuele coach-speelsterkoppelingen.
     const {data:players,error}=await client.from("players").select("id,name").order("name");
+    if(loadVersion!==dashboardLoadVersion)return;
     if(error) throw new Error("Speelsters konden niet worden opgehaald: "+error.message);
     $("playerCount").textContent=(players||[]).length;
     $("playerInfo").textContent=(players||[]).length+" speelsters beschikbaar.";
     const availablePlayers=players||[];
     const {data:dashboardEvaluations,error:dashboardEvaluationError}=await client.from("evaluations").select("player_id,Month,month").in("player_id",availablePlayers.map(p=>p.id));
+    if(loadVersion!==dashboardLoadVersion)return;
     if(dashboardEvaluationError)throw new Error("Evaluatieoverzicht kon niet worden geladen: "+dashboardEvaluationError.message);
     const playerList=$("playerList");
     const statusPeriod=$("playerStatusPeriod");
@@ -254,7 +259,7 @@ async function showDashboard(session){
     statusPeriod.onchange=()=>renderPlayerList($("playerSearch").value);
     renderPlayerList();
     if(!availablePlayers.length){$("playerInfo").textContent="Er zijn nog geen speelsters beschikbaar voor dit account.";$("completedEvalCount").textContent="0";$("missingEvalCount").textContent="0";}
-  }catch(e){message("appNotice",e.message,true);$("playerInfo").textContent="Controleer de toegangsrechten (RLS) in Supabase indien nodig."}
+  }catch(e){if(loadVersion!==dashboardLoadVersion)return;message("appNotice",e.message,true);$("playerInfo").textContent="Controleer de toegangsrechten (RLS) in Supabase indien nodig."}
 }
 
 
@@ -942,6 +947,8 @@ async function init(){
   else if(session && isPasswordRecoveryCallback()) await showPasswordRecovery(session);
   else if(session) await showDashboard(session);
   client.auth.onAuthStateChange(async(event,session)=>{
+    // De eerste sessie wordt hierboven al via getSession verwerkt; voorkom een dubbele dashboardlading.
+    if(event==="INITIAL_SESSION")return;
     if(session && (inviteFlowActive || isInviteCallback())) showInvitePassword();
     else if(session && (isPasswordRecoveryCallback() || event==="PASSWORD_RECOVERY")) await showPasswordRecovery(session);
     else if(session) showDashboard(session);

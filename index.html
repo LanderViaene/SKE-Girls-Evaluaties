@@ -154,7 +154,7 @@ const CRITERIA={
  "Techniek":["Balvastheid/balbescherming","Wendbaarheid","Winnende duels","Basistechnieken 1ste aanpak LV","Traptechniek wreef RV","Traptechniek lob/voorzet RV","Traptechniek pass RV","Basistechnieken 1ste aanpak","Georiënteerde controle","Tackling gepast/ongepast","Inspeelpass","Algemeen balgevoel","Traptechniek wreef LV","Traptechniek lob/voorzet LV","Traptechniek pass LV"]
 };
 let activePlayer=null, activeCoach=null, activeCoachUserId=null, editingEvaluationId=null, evaluationRows=[], importedPlayerRows=[];
-let dashboardLoadVersion=0;
+let dashboardLoadVersion=0, passwordRecoveryActive=false;
 function message(id,text,error=false){const el=$(id);el.textContent=text;el.classList.remove("hidden","error");if(error)el.classList.add("error")}
 function showLogin(){dashboardLoadVersion++;appPanel.classList.add("hidden");$("invitePasswordPanel").classList.add("hidden");$("email").value="";$("password").value="";loginPanel.classList.remove("hidden")}
 function isInviteCallback(){
@@ -168,11 +168,13 @@ function isPasswordRecoveryCallback(){
   return hashParams.get("type")==="recovery" || queryParams.get("type")==="recovery" || queryParams.get("recovery")==="1";
 }
 async function showPasswordRecovery(session){
+  passwordRecoveryActive=true;
   await showDashboard(session);
   $("changePasswordPanel").classList.remove("hidden");
   $("changePasswordNotice").classList.remove("hidden");
   $("changePasswordNotice").classList.remove("error");
   $("changePasswordNotice").textContent="Je hebt een wachtwoordherstellink gebruikt. Kies hieronder je nieuwe wachtwoord en bevestig het.";
+  $("changePasswordPanel").scrollIntoView({behavior:"smooth",block:"center"});
   $("newAccountPassword").focus();
 }
 function showInvitePassword(){
@@ -950,7 +952,8 @@ async function init(){
     // De eerste sessie wordt hierboven al via getSession verwerkt; voorkom een dubbele dashboardlading.
     if(event==="INITIAL_SESSION")return;
     if(session && (inviteFlowActive || isInviteCallback())) showInvitePassword();
-    else if(session && (isPasswordRecoveryCallback() || event==="PASSWORD_RECOVERY")) await showPasswordRecovery(session);
+    else if(session && (event==="PASSWORD_RECOVERY" || isPasswordRecoveryCallback())) await showPasswordRecovery(session);
+    else if(session && passwordRecoveryActive)return;
     else if(session) showDashboard(session);
     else showLogin();
   });
@@ -1003,10 +1006,11 @@ $("changePasswordToggle").addEventListener("click",()=>{
   $("changePasswordNotice").classList.add("hidden");
   if(!$("changePasswordPanel").classList.contains("hidden"))$("newAccountPassword").focus();
 });
-$("cancelPasswordChange").addEventListener("click",()=>{
+$("cancelPasswordChange").addEventListener("click",async()=>{
   $("changePasswordPanel").classList.add("hidden");
   $("changePasswordForm").reset();
   $("changePasswordNotice").classList.add("hidden");
+  if(passwordRecoveryActive){passwordRecoveryActive=false;await client.auth.signOut();}
 });
 $("changePasswordForm").addEventListener("submit",async e=>{
   e.preventDefault();
@@ -1019,7 +1023,10 @@ $("changePasswordForm").addEventListener("submit",async e=>{
     const {error}=await client.auth.updateUser({password});
     if(error)throw error;
     $("changePasswordForm").reset();
-    message("changePasswordNotice","Je wachtwoord is succesvol gewijzigd.");
+    passwordRecoveryActive=false;
+    window.history.replaceState({},document.title,window.location.pathname);
+    $("changePasswordPanel").classList.add("hidden");
+    message("changePasswordNotice","Je wachtwoord is succesvol gewijzigd. Je kunt nu verdergaan met aanmelden.");
   }catch(error){message("changePasswordNotice","Wachtwoord wijzigen mislukt: "+error.message,true)}
   finally{btn.disabled=false;btn.textContent="Wachtwoord opslaan"}
 });

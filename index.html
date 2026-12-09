@@ -377,6 +377,7 @@ async function deletePlayerRecord(player){
   const result=await callAdminDelete({action:"delete_player",player_id:player.id});
   if(!result?.success)throw new Error("De server heeft geen bevestiging van de verwijdering teruggestuurd.");
   message("deletePlayerNotice",player.name+" en haar evaluaties zijn verwijderd.");
+  alert("Speelster "+player.name+" is succesvol verwijderd.");
   await loadAdminManagement();
   const {data:{session}}=await client.auth.getSession();
   if(session)await showDashboard(session);

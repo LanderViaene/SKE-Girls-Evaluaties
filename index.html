@@ -137,7 +137,7 @@ footer{text-align:center;color:#8a9bb0;font-size:11px;font-weight:700;letter-spa
   <section class="admin-box"><h3>Alle beoordelingen afdrukken</h3><p class="small-muted">Maak één volledig rapport met de beoordelingen van alle speelsters. Je kunt het rapport daarna afdrukken of als PDF bewaren.</p><button id="exportAllEvaluationsBtn" class="primary" type="button">Alle beoordelingen afdrukken (PDF)</button></section>
  </div>
 </div>
-</div><div class="workspace-grid"><aside class="player-sidebar"><div class="topline" style="margin-top:4px"><div><h2 style="margin:0">Speelsters</h2><p id="playerInfo">De lijst wordt geladen…</p></div></div><div class="player-search"><input id="playerSearch" type="search" placeholder="Zoek een speelster…" aria-label="Zoek een speelster"></div><div id="playerList" class="list"></div></aside><div id="evaluationPanel" class="eval-wrap hidden"></div></div>
+</div><div class="workspace-grid"><aside class="player-sidebar"><div class="topline" style="margin-top:4px"><div><h2 style="margin:0">Speelsters</h2><p id="playerInfo">De lijst wordt geladen…</p></div></div><div class="player-search"><input id="playerSearch" type="search" placeholder="Zoek een speelster…" aria-label="Zoek een speelster"></div><label for="playerStatusPeriod" class="small-muted" style="display:block;margin:12px 0 5px">STATUS EVALUATIE</label><select id="playerStatusPeriod" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:9px"><option value="2026-12">December 2026</option><option value="2027-06">Juni 2027</option></select><div id="playerList" class="list"></div></aside><div id="evaluationPanel" class="eval-wrap hidden"></div></div>
 <div id="appNotice" class="notice hidden"></div>
 </section>
 </main><footer>SKE GIRLS EERNEGEM · INTERN TRAINERSPLATFORM</footer>
@@ -220,25 +220,38 @@ async function showDashboard(session){
     const availablePlayers=players||[];
     const {data:dashboardEvaluations,error:dashboardEvaluationError}=await client.from("evaluations").select("player_id,Month,month").in("player_id",availablePlayers.map(p=>p.id));
     if(dashboardEvaluationError)throw new Error("Evaluatieoverzicht kon niet worden geladen: "+dashboardEvaluationError.message);
-    const evaluatedPlayers=new Set((dashboardEvaluations||[]).map(row=>row.player_id));
-    $("completedEvalCount").textContent=(dashboardEvaluations||[]).length;
-    $("missingEvalCount").textContent=availablePlayers.filter(p=>!evaluatedPlayers.has(p.id)).length;
     const playerList=$("playerList");
+    const statusPeriod=$("playerStatusPeriod");
     const renderPlayerList=(term="")=>{
+      const selectedPeriod=statusPeriod.value;
+      const evaluatedPlayers=new Set((dashboardEvaluations||[])
+        .filter(row=>String(row.Month||row.month||"").slice(0,7)===selectedPeriod)
+        .map(row=>row.player_id));
+      $("completedEvalCount").textContent=availablePlayers.filter(p=>evaluatedPlayers.has(p.id)).length;
+      $("missingEvalCount").textContent=availablePlayers.filter(p=>!evaluatedPlayers.has(p.id)).length;
       const normalized=term.trim().toLocaleLowerCase("nl-BE");
       const filtered=availablePlayers.filter(p=>String(p.name||"").toLocaleLowerCase("nl-BE").includes(normalized));
       playerList.innerHTML="";
       filtered.forEach(p=>{
         const row=document.createElement("div");row.className="player";
         const name=document.createElement("div");name.className="player-name";name.textContent=p.name;
+        const status=document.createElement("span");
+        status.textContent=evaluatedPlayers.has(p.id)?"Afgerond":"Nog te doen";
+        status.style.display="inline-block";status.style.marginTop="5px";status.style.padding="3px 8px";
+        status.style.borderRadius="999px";status.style.fontSize="11px";status.style.fontWeight="700";
+        status.style.background=evaluatedPlayers.has(p.id)?"#e6f5eb":"#fff2d6";
+        status.style.color=evaluatedPlayers.has(p.id)?"#21683a":"#805500";
+        const info=document.createElement("div");info.append(name,status);
         const actions=document.createElement("div");actions.className="player-actions";
         const open=document.createElement("button");open.type="button";open.className="secondary";open.textContent="Openen";open.addEventListener("click",()=>renderEvaluation(p));
-        actions.append(open);row.append(name,actions);playerList.appendChild(row);
+        actions.append(open);row.append(info,actions);playerList.appendChild(row);
       });
       if(!filtered.length){const empty=document.createElement("p");empty.textContent=normalized?"Geen speelsters gevonden.":"Er zijn nog geen speelsters beschikbaar.";playerList.appendChild(empty);}
     };
     $("playerSearch").value="";
     $("playerSearch").oninput=()=>renderPlayerList($("playerSearch").value);
+    statusPeriod.value="2026-12";
+    statusPeriod.onchange=()=>renderPlayerList($("playerSearch").value);
     renderPlayerList();
     if(!availablePlayers.length){$("playerInfo").textContent="Er zijn nog geen speelsters beschikbaar voor dit account.";$("completedEvalCount").textContent="0";$("missingEvalCount").textContent="0";}
   }catch(e){message("appNotice",e.message,true);$("playerInfo").textContent="Controleer de toegangsrechten (RLS) in Supabase indien nodig."}

@@ -211,15 +211,9 @@ async function showDashboard(session){
     $("manageAssignmentsPanel").hidden = true;
     $("manageAssignmentsPanel").classList.add("hidden");
     $("coachRole").textContent=coach.role||"coach";
-    let query=client.from("players").select("id,name").order("name");
-    if(coach.role!=="admin"){
-      const {data:links,error:linkError}=await client.from("coach_players").select("player_id").eq("coach_user_id",session.user.id);
-      if(linkError) throw new Error("Toegewezen speelsters konden niet worden opgehaald: "+linkError.message);
-      const ids=(links||[]).map(x=>x.player_id);
-      if(!ids.length){$("playerCount").textContent="0";$("completedEvalCount").textContent="0";$("missingEvalCount").textContent="0";$("playerInfo").textContent="Er zijn nog geen speelsters aan jou toegewezen.";return}
-      query=query.in("id",ids);
-    }
-    const {data:players,error}=await query;
+    // Alle ingelogde coaches mogen alle speelsters zien en evalueren.
+    // De lijst is niet langer afhankelijk van individuele coach-speelsterkoppelingen.
+    const {data:players,error}=await client.from("players").select("id,name").order("name");
     if(error) throw new Error("Speelsters konden niet worden opgehaald: "+error.message);
     $("playerCount").textContent=(players||[]).length;
     $("playerInfo").textContent=(players||[]).length+" speelsters beschikbaar.";

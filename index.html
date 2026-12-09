@@ -156,7 +156,7 @@ const CRITERIA={
 let activePlayer=null, activeCoach=null, activeCoachUserId=null, editingEvaluationId=null, evaluationRows=[], importedPlayerRows=[];
 let dashboardLoadVersion=0;
 function message(id,text,error=false){const el=$(id);el.textContent=text;el.classList.remove("hidden","error");if(error)el.classList.add("error")}
-function showLogin(){dashboardLoadVersion++;appPanel.classList.add("hidden");$("invitePasswordPanel").classList.add("hidden");loginPanel.classList.remove("hidden")}
+function showLogin(){dashboardLoadVersion++;appPanel.classList.add("hidden");$("invitePasswordPanel").classList.add("hidden");$("email").value="";$("password").value="";loginPanel.classList.remove("hidden")}
 function isInviteCallback(){
   const hashParams=new URLSearchParams(window.location.hash.replace(/^#/,""));
   const queryParams=new URLSearchParams(window.location.search);

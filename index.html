@@ -367,6 +367,7 @@ async function inviteNewCoach(event){
 let fieldLayoutState={teams:[],field_assignments:{},room_assignments:{}};
 let selectedFieldTeam="";
 let fieldLayoutDirty=false;
+let fieldLayoutLoadedDate="";
 const FIELD_ROOMS=["SKEGirls","Tribune 1","Tribune 2","Tribune 3","Tribune 4","Container 1","Container 2","Container 3","Sporthal 4","Sporthal 5"];
 function localDateValue(){
  const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -401,7 +402,7 @@ function setFieldLayoutNotice(text,isError=false){
 }
 function markFieldLayoutChanged(){fieldLayoutDirty=true;setFieldLayoutNotice("Er zijn niet-bewaarde wijzigingen.");}
 function canOpenFieldLayoutDate(){
- if(fieldLayoutDirty&&!confirm("Je hebt wijzigingen die nog niet bewaard zijn. Wil je die annuleren en een andere datum openen?"))return false;
+ if(fieldLayoutDirty&&!confirm("Je hebt wijzigingen die nog niet bewaard zijn. Wil je die annuleren en een andere datum openen?")){$("fieldLayoutDate").value=fieldLayoutLoadedDate||"";return false;}
  return true;
 }
 async function loadFieldLayout(){
@@ -414,7 +415,7 @@ async function loadFieldLayout(){
   const {data,error}=await client.from("field_layouts").select("*").eq("layout_date",date).maybeSingle();
   if(error)throw error;
   fieldLayoutState=data?{teams:Array.isArray(data.teams)?data.teams:[],field_assignments:data.field_assignments||{},room_assignments:data.room_assignments||{}}:{teams:[],field_assignments:{},room_assignments:{}};
-  selectedFieldTeam="";fieldLayoutDirty=false;renderFieldLayout();
+  selectedFieldTeam="";fieldLayoutDirty=false;fieldLayoutLoadedDate=date;renderFieldLayout();
   setFieldLayoutNotice(data?"Bewaarde indeling geladen voor "+fieldDateLabel(date)+".":"Voor "+fieldDateLabel(date)+" bestaat nog geen indeling. Je kunt een nieuwe maken.");
  }catch(error){setFieldLayoutNotice("Indeling laden mislukt: "+error.message+". Controleer of het SQL-bestand field-layouts.sql al in Supabase is uitgevoerd.",true);}
  finally{btn.disabled=false;}

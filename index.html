@@ -856,7 +856,7 @@ function selectEvaluationPeriod(period){
  if(existing){loadEvaluationIntoForm(existing);message("saveNotice","Deze periode bestaat al. Alle toegewezen trainers kunnen dezelfde evaluatie aanpassen.");return}
  editingEvaluationId=null;
  document.querySelectorAll(".score-input").forEach(input=>{input.value="";updateStars(input)});
- $("evalOverall").value="";$("evalConclusion").value="";$("evalAttention").value="";
+ $("evalConclusion").value="";$("evalAttention").value="";
  $("saveEval").textContent="Bewaar beoordeling";$("evalTotals").textContent="Totaal: 0 / 430 · 0%";
  updateTotals();
  $("saveNotice").classList.add("hidden");
@@ -871,7 +871,6 @@ function loadEvaluationIntoForm(row){
  });
  const month=row.Month||row.month||"";
  if(month)$("evalMonth").value=String(month).slice(0,7);
- $("evalOverall").value=row.overall||"";
  $("evalConclusion").value=row.conclusion||"";
  $("evalAttention").value=row.attention_points||"";
  updateTotals();

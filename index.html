@@ -504,7 +504,7 @@ async function renderEvaluation(player){
  items.forEach((item,i)=>{const id='s'+Object.keys(CRITERIA).indexOf(group)+'_'+i;html+='<div class="criterion"><label for="'+id+'">'+escapeHtml(item)+'</label><div class="scoreline"><input id="'+id+'" class="score-input" type="number" min="0" max="10" step="0.5" value="" required data-group="'+group+'" data-criterion="'+escapeHtml(item)+'"><span class="stars" id="stars-'+id+'" role="group" aria-label="Geef score voor '+escapeHtml(item)+'"><button type="button" class="star-btn" data-score="2" aria-label="2 punten">★</button><button type="button" class="star-btn" data-score="4" aria-label="4 punten">★</button><button type="button" class="star-btn" data-score="6" aria-label="6 punten">★</button><button type="button" class="star-btn" data-score="8" aria-label="8 punten">★</button><button type="button" class="star-btn" data-score="10" aria-label="10 punten">★</button></span></div></div>'});
  html+='</div></section>'});
  html+='<div class="totals" id="evalTotals">Totaal: 0 / 430 · 0%</div>';
- html+='<div class="eval-text"><label for="evalOverall">OVERALL</label><textarea id="evalOverall" required placeholder="Algemene beoordeling…"></textarea></div><div class="eval-text"><label for="evalConclusion">CONCLUSIE</label><textarea id="evalConclusion" required placeholder="Conclusie…"></textarea></div><div class="eval-text"><label for="evalAttention">AANDACHTSPUNTEN</label><textarea id="evalAttention" required placeholder="Werkpunten voor de komende periode…"></textarea></div>';
+ html+='<div class="eval-text"><label for="evalConclusion">CONCLUSIE</label><textarea id="evalConclusion" required placeholder="Conclusie…"></textarea></div><div class="eval-text"><label for="evalAttention">AANDACHTSPUNTEN</label><textarea id="evalAttention" required placeholder="Werkpunten voor de komende periode…"></textarea></div>';
  html+='<div class="actions"><button type="button" class="primary" id="saveEval">Bewaar beoordeling</button></div><div id="saveNotice" class="notice hidden"></div>';
  panel.innerHTML=html;
  $("closeEval").addEventListener("click",()=>panel.classList.add("hidden"));
@@ -911,13 +911,13 @@ async function saveEvaluation(){
   }
   const invalidScore=scoreInputs.find(input=>!input.checkValidity());
   if(invalidScore){invalidScore.focus();throw new Error("Elke score moet tussen 0 en 10 liggen, in stappen van 0,5.");}
-  const requiredTextFields=[["evalOverall","Overall"],["evalConclusion","Conclusie"],["evalAttention","Aandachtspunten"]];
+  const requiredTextFields=[["evalConclusion","Conclusie"],["evalAttention","Aandachtspunten"]];
   const missingText=requiredTextFields.find(([id])=>!$(id).value.trim());
   if(missingText){$(missingText[0]).focus();throw new Error("Vul ook het veld '"+missingText[1]+"' onderaan in.");}
   const scores=collectScores();let total=0;Object.values(scores).forEach(group=>Object.values(group).forEach(v=>total+=v));
   const month=$("evalMonth").value;
   if(!["2026-12","2027-06"].includes(month))throw new Error("Kies als evaluatieperiode december 2026 of juni 2027.");
-  const payload={player_id:activePlayer.id,coach_user_id:activeCoachUserId,coach_name:activeCoach.display_name,"Month":month,scores,score_total:total,score_percent:Number((total/430*100).toFixed(2)),overall:$("evalOverall").value,conclusion:$("evalConclusion").value,attention_points:$("evalAttention").value};
+  const payload={player_id:activePlayer.id,coach_user_id:activeCoachUserId,coach_name:activeCoach.display_name,"Month":month,scores,score_total:total,score_percent:Number((total/430*100).toFixed(2)),overall:"",conclusion:$("evalConclusion").value,attention_points:$("evalAttention").value};
 
   // Zoek altijd eerst de gedeelde evaluatie op, ook wanneer het formulier al geopend was.
   const {data:existing,error:lookupError}=await client.from("evaluations")

@@ -93,10 +93,17 @@ footer{text-align:center;color:#8a9bb0;font-size:11px;font-weight:700;letter-spa
 .field-card-head{display:flex;justify-content:space-between;gap:8px;align-items:center;color:#244a30;font-weight:800;font-size:14px;margin-bottom:8px}
 .field-card-head small{font-size:10px;font-weight:600;text-align:right}
 .field-division-select{max-width:125px;padding:5px;border:1px solid #b7d7bd;border-radius:7px;background:white;color:#244a30;font-size:11px}
-.field-pitch{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:repeating-linear-gradient(90deg,#2c8a46 0,#2c8a46 25px,#318f4b 25px,#318f4b 50px);border:2px solid #d5ecd5;border-radius:9px;padding:5px;min-height:115px;position:relative}
-.field-half{border:1px solid #c8e3c7;background:#ffffff1a;color:white;border-radius:6px;min-height:100px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;font-weight:800;text-shadow:0 1px 3px #164321;cursor:pointer}
-.field-pitch.quarter-pitch{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;min-height:180px}
-.field-pitch.quarter-pitch .field-half{min-height:78px}
+.field-pitch{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:repeating-linear-gradient(90deg,#287d3d 0,#287d3d 24px,#318b46 24px,#318b46 48px);border:2px solid #e4f2df;border-radius:9px;padding:9px;min-height:145px;position:relative;overflow:hidden}
+.field-pitch:before{content:"";position:absolute;inset:8px;border:1px solid #ffffffb8;border-radius:2px;pointer-events:none;z-index:1;background:linear-gradient(90deg,transparent calc(50% - .6px),#ffffffb8 calc(50% - .6px),#ffffffb8 calc(50% + .6px),transparent calc(50% + .6px)),radial-gradient(circle at 50% 50%,transparent 0 18px,#ffffffb8 18.5px 19.5px,transparent 20px)}
+.field-half{position:relative;z-index:2;border:1px solid #ffffffa8;background:#ffffff12;color:white;border-radius:3px;min-height:125px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;font-weight:800;text-shadow:0 1px 3px #164321;cursor:pointer}
+.field-pitch.full-pitch{grid-template-columns:1fr;min-height:190px}
+.field-pitch.full-pitch .field-half{min-height:170px}
+.field-pitch.full-pitch:before{background:linear-gradient(90deg,transparent calc(50% - .6px),#ffffffb8 calc(50% - .6px),#ffffffb8 calc(50% + .6px),transparent calc(50% + .6px)),radial-gradient(circle at 50% 50%,transparent 0 22px,#ffffffb8 22.5px 23.5px,transparent 24px)}
+.field-pitch.half-pitch .field-half{min-height:125px}
+.field-pitch.quarter-pitch{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;min-height:210px}
+.field-pitch.quarter-pitch:before{background:linear-gradient(90deg,transparent calc(50% - .6px),#ffffffb8 calc(50% - .6px),#ffffffb8 calc(50% + .6px),transparent calc(50% + .6px)),linear-gradient(0deg,transparent calc(50% - .6px),#ffffffb8 calc(50% - .6px),#ffffffb8 calc(50% + .6px),transparent calc(50% + .6px))}
+.field-pitch.quarter-pitch .field-half{min-height:82px}
+.field-half.full-slot{grid-column:1/-1}
 .field-half:hover,.field-half.selected{outline:3px solid #f6cf4b;outline-offset:-3px;background:#ffffff35}
 .field-half span{font-size:11px;opacity:.9}
 .field-half strong{font-size:13px;text-align:center;padding:0 4px;overflow-wrap:anywhere}
@@ -396,9 +403,9 @@ function renderFieldLayout(){
   const slots=mode==="full"?[{key:"field"+field+"-full",label:"Volledig veld"}]:
    mode==="quarter"?["A1","A2","B1","B2"].map(x=>({key:"field"+field+"-"+x,label:"Kwart "+x})):
    [{key:"field"+field+"-A",label:caption[0]},{key:"field"+field+"-B",label:caption[1]}];
-  return '<div class="field-card"><div class="field-card-head"><span>Terrein '+field+'</span><select class="field-division-select" data-field-division="'+field+'" aria-label="Veldverdeling terrein '+field+'"><option value="full" '+(mode==="full"?"selected":"")+'>Volledig veld</option><option value="half" '+(mode==="half"?"selected":"")+'>2 helften</option><option value="quarter" '+(mode==="quarter"?"selected":"")+'>4 kwartvelden</option></select></div><div class="field-pitch '+(mode==="quarter"?"quarter-pitch":"")+'">'+slots.map(slot=>{
+  return '<div class="field-card"><div class="field-card-head"><span>Terrein '+field+'</span><select class="field-division-select" data-field-division="'+field+'" aria-label="Veldverdeling terrein '+field+'"><option value="full" '+(mode==="full"?"selected":"")+'>Volledig veld</option><option value="half" '+(mode==="half"?"selected":"")+'>2 helften</option><option value="quarter" '+(mode==="quarter"?"selected":"")+'>4 kwartvelden</option></select></div><div class="field-pitch '+(mode==="full"?"full-pitch":mode==="quarter"?"quarter-pitch":"half-pitch")+'">'+slots.map(slot=>{
    const team=fieldLayoutState.field_assignments[slot.key]||"";
-   return '<button type="button" class="field-half '+(team?'selected':'')+'" data-field-zone="'+slot.key+'"><span>'+slot.label+'</span><strong>'+escapeHtml(team||"vrij")+'</strong></button>';
+   return '<button type="button" class="field-half '+(mode==="full"?"full-slot ":"")+(team?'selected':'')+'" data-field-zone="'+slot.key+'"><span>'+slot.label+'</span><strong>'+escapeHtml(team||"vrij")+'</strong></button>';
   }).join("")+'</div></div>';
  }).join("");
  $("fieldRoomGrid").innerHTML=FIELD_ROOMS.map(room=>{
@@ -462,6 +469,7 @@ function handleFieldLayoutClick(event){
  }
  const division=event.target.closest("[data-field-division]");
  if(division){
+  if(event.type!=="change")return;
   const field=division.dataset.fieldDivision, next=division.value, prefix="field"+field+"-";
   const occupied=Object.keys(fieldLayoutState.field_assignments).some(k=>k.startsWith(prefix)&&fieldLayoutState.field_assignments[k]);
   if(occupied&&!confirm("De veldverdeling wijzigen maakt de huidige toewijzingen op dit terrein vrij. Wil je doorgaan?")){division.value=fieldLayoutState.field_divisions?.["field"+field]||"half";return;}

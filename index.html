@@ -481,13 +481,23 @@ function handleFieldLayoutClick(event){
  const zone=event.target.closest("[data-field-zone]");
  if(zone){
   const key=zone.dataset.fieldZone;
-  if(selectedFieldTeam)fieldLayoutState.field_assignments[key]=selectedFieldTeam;else delete fieldLayoutState.field_assignments[key];
+  if(selectedFieldTeam){
+   Object.keys(fieldLayoutState.field_assignments).forEach(existingKey=>{
+    if(fieldLayoutState.field_assignments[existingKey]===selectedFieldTeam&&existingKey!==key)delete fieldLayoutState.field_assignments[existingKey];
+   });
+   fieldLayoutState.field_assignments[key]=selectedFieldTeam;
+  }else delete fieldLayoutState.field_assignments[key];
   markFieldLayoutChanged();renderFieldLayout();return;
  }
  const room=event.target.closest("[data-field-room]");
  if(room){
   const key=room.dataset.fieldRoom;
-  if(selectedFieldTeam)fieldLayoutState.room_assignments[key]=selectedFieldTeam;else delete fieldLayoutState.room_assignments[key];
+  if(selectedFieldTeam){
+   Object.keys(fieldLayoutState.room_assignments).forEach(existingKey=>{
+    if(fieldLayoutState.room_assignments[existingKey]===selectedFieldTeam&&existingKey!==key)delete fieldLayoutState.room_assignments[existingKey];
+   });
+   fieldLayoutState.room_assignments[key]=selectedFieldTeam;
+  }else delete fieldLayoutState.room_assignments[key];
   markFieldLayoutChanged();renderFieldLayout();
  }
 }

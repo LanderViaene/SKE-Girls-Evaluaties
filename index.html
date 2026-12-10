@@ -118,6 +118,14 @@ footer{text-align:center;color:#8a9bb0;font-size:11px;font-weight:700;letter-spa
 .field-team-chip{border:1px solid var(--line);border-radius:20px;padding:6px 10px;background:#f4f7fb;font-size:12px;cursor:pointer}
 .field-team-chip.active{background:#dcecff;border-color:#75a7d8;font-weight:800}
 .field-layout-hint{color:var(--muted);font-size:13px;margin:8px 0}
+.field-overview-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:12px;margin:8px 0 22px}
+.field-overview-table{width:100%;border-collapse:collapse;min-width:460px}
+.field-overview-table th,.field-overview-table td{text-align:left;padding:10px 13px;border-bottom:1px solid #e8eef5}
+.field-overview-table th{background:#edf3fa;color:var(--blue);font-size:11px;letter-spacing:.5px;text-transform:uppercase}
+.field-overview-table td{font-size:13px}
+.field-overview-table tbody tr:last-child td{border-bottom:0}
+.field-overview-table td:first-child{font-weight:800;color:var(--blue)}
+.field-overview-empty{color:var(--muted);font-style:italic}
 @media(max-width:850px){.field-layout-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.field-rooms{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:520px){.field-layout-grid{grid-template-columns:1fr}.field-rooms{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
@@ -184,6 +192,8 @@ footer{text-align:center;color:#8a9bb0;font-size:11px;font-weight:700;letter-spa
     <button id="saveFieldLayoutBtn" class="primary" type="button">Indeling bewaren</button>
    </div>
    <div id="fieldLayoutNotice" class="notice hidden" role="status"></div>
+   <h3>Overzicht per ploeg</h3>
+   <div class="field-overview-wrap"><table class="field-overview-table"><thead><tr><th>Ploeg</th><th>Veld</th><th>Kleedkamer</th></tr></thead><tbody id="fieldOverviewBody"><tr><td colspan="3">Nog geen indeling geladen.</td></tr></tbody></table></div>
    <div class="field-team-add">
     <div><label for="fieldTeamName">PLOEG TOEVOEGEN</label><input id="fieldTeamName" type="text" maxlength="60" placeholder="Bijv. U8.1 of Dames"></div>
     <button id="addFieldTeamBtn" class="secondary" type="button">Ploeg toevoegen</button>
@@ -412,6 +422,26 @@ function renderFieldLayout(){
   const team=fieldLayoutState.room_assignments[room]||"";
   return '<button type="button" class="field-room '+(team?'assigned':'')+'" data-field-room="'+escapeHtml(room)+'"><strong>'+escapeHtml(room)+'</strong><span>'+escapeHtml(team||"vrij")+'</span></button>';
  }).join("");
+ renderFieldOverview();
+}
+function renderFieldOverview(){
+ const body=$("fieldOverviewBody");
+ if(!body)return;
+ const teams=[...new Set([...(fieldLayoutState.teams||[]),...Object.values(fieldLayoutState.field_assignments||{}),...Object.values(fieldLayoutState.room_assignments||{})])];
+ const fieldForTeam=team=>{
+  const entry=Object.entries(fieldLayoutState.field_assignments||{}).find(([,value])=>value===team);
+  if(!entry)return "";
+  const match=entry[0].match(/^field(\\d+)-(.+)$/);
+  if(!match)return entry[0];
+  const field=Number(match[1]),zone=match[2];
+  let label=zone==="full"?"volledig veld":zone==="A"?(field===2?"kant Tennis":"kant A"):zone==="B"?(field===2?"kant Basket":"kant B"):"kwart "+zone;
+  return "Terrein "+field+" · "+label;
+ };
+ const roomForTeam=team=>Object.entries(fieldLayoutState.room_assignments||{}).find(([,value])=>value===team)?.[0]||"";
+ body.innerHTML=teams.map(team=>{
+  const field=fieldForTeam(team),room=roomForTeam(team);
+  return '<tr><td>'+escapeHtml(team)+'</td><td>'+(field?escapeHtml(field):'<span class="field-overview-empty">Niet toegewezen</span>')+'</td><td>'+(room?escapeHtml(room):'<span class="field-overview-empty">Niet toegewezen</span>')+'</td></tr>';
+ }).join("")||'<tr><td colspan="3" class="field-overview-empty">Er zijn nog geen ploegen toegevoegd.</td></tr>';
 }
 function setFieldLayoutNotice(text,isError=false){
  const el=$("fieldLayoutNotice");el.textContent=text;el.classList.remove("hidden","error");if(isError)el.classList.add("error");

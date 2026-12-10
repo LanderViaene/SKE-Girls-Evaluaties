@@ -190,6 +190,7 @@ footer{text-align:center;color:#8a9bb0;font-size:11px;font-weight:700;letter-spa
     <div><label for="fieldLayoutDate">DATUM</label><input id="fieldLayoutDate" type="date"></div>
     <button id="loadFieldLayoutBtn" class="secondary" type="button">Datum openen</button>
     <button id="saveFieldLayoutBtn" class="primary" type="button">Indeling bewaren</button>
+    <button id="printFieldLayoutBtn" class="secondary" type="button">Overzicht afdrukken (PDF)</button>
    </div>
    <div id="fieldLayoutNotice" class="notice hidden" role="status"></div>
    <h3>Overzicht per ploeg</h3>
@@ -423,6 +424,35 @@ function renderFieldLayout(){
   return '<button type="button" class="field-room '+(team?'assigned':'')+'" data-field-room="'+escapeHtml(room)+'"><strong>'+escapeHtml(room)+'</strong><span>'+escapeHtml(team||"vrij")+'</span></button>';
  }).join("");
  renderFieldOverview();
+}
+function printFieldLayout(){
+ if(!activeCoach||activeCoach.role!=="admin"){setFieldLayoutNotice("Alleen administrators kunnen het overzicht afdrukken.",true);return;}
+ const date=$("fieldLayoutDate").value;
+ if(!date){setFieldLayoutNotice("Kies eerst een datum.",true);return;}
+ const teams=[...new Set([...(fieldLayoutState.teams||[]),...Object.values(fieldLayoutState.field_assignments||{}),...Object.values(fieldLayoutState.room_assignments||{})])];
+ const fieldForTeam=team=>{
+  const entry=Object.entries(fieldLayoutState.field_assignments||{}).find(([,value])=>value===team);
+  if(!entry)return "Niet toegewezen";
+  const match=entry[0].match(/^field(\\d+)-(.+)$/);
+  if(!match)return entry[0];
+  const field=Number(match[1]),zone=match[2];
+  const label=zone==="full"?"volledig veld":zone==="A"?(field===2?"kant Tennis":"kant A"):zone==="B"?(field===2?"kant Basket":"kant B"):"kwart "+zone;
+  return "Terrein "+field+" · "+label;
+ };
+ const roomForTeam=team=>Object.entries(fieldLayoutState.room_assignments||{}).find(([,value])=>value===team)?.[0]||"Niet toegewezen";
+ const rows=teams.map(team=>'<tr><td>'+escapeHtml(team)+'</td><td>'+escapeHtml(fieldForTeam(team))+'</td><td>'+escapeHtml(roomForTeam(team))+'</td></tr>').join("");
+ const captions=field=>field===2?["kant Tennis","kant Basket"]:["kant A","kant B"];
+ const fieldCards=Array.from({length:6},(_,i)=>{
+  const field=i+1,mode=fieldLayoutState.field_divisions?.["field"+field]||"half";
+  const slots=mode==="full"?[{key:"field"+field+"-full",label:"Volledig veld"}]:mode==="quarter"?["A1","A2","B1","B2"].map(x=>({key:"field"+field+"-"+x,label:"Kwart "+x})):[{key:"field"+field+"-A",label:captions(field)[0]},{key:"field"+field+"-B",label:captions(field)[1]}];
+  return '<section class="pitch-card"><h3>Terrein '+field+'</h3><div class="pitch '+(mode==="full"?"full":mode==="quarter"?"quarter":"half")+'">'+slots.map(slot=>'<div class="pitch-zone"><small>'+escapeHtml(slot.label)+'</small><strong>'+escapeHtml(fieldLayoutState.field_assignments[slot.key]||"Vrij")+'</strong></div>').join("")+'</div></section>';
+ }).join("");
+ const rooms=FIELD_ROOMS.map(room=>'<div class="room"><strong>'+escapeHtml(room)+'</strong><span>'+escapeHtml(fieldLayoutState.room_assignments[room]||"Vrij")+'</span></div>').join("");
+ const win=window.open("","_blank");
+ if(!win){setFieldLayoutNotice("Sta pop-ups toe voor deze website om het PDF-overzicht te maken.",true);return;}
+ win.document.open();
+ win.document.write('<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>SKE Girls - veldindeling</title><style>@page{size:A4;margin:12mm}*{box-sizing:border-box}body{font:11px Arial,sans-serif;color:#17263d;margin:0}header{background:#123b70;color:white;padding:13px 17px;border-bottom:5px solid #ffd447;margin-bottom:16px}header h1{font-size:21px;margin:0}header p{color:#eaf1f8;margin:5px 0 0}h2{font-size:15px;color:#123b70;margin:14px 0 7px}table{width:100%;border-collapse:collapse;margin-bottom:16px}th,td{text-align:left;padding:7px 9px;border:1px solid #dce5f0}th{background:#edf3fa;color:#123b70;text-transform:uppercase;font-size:9px;letter-spacing:.5px}td:first-child{font-weight:bold}.pitches{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.pitch-card{border:1px solid #b7d7bd;border-radius:8px;padding:8px;background:#f4faf4;break-inside:avoid}.pitch-card h3{margin:0 0 7px;color:#244a30;font-size:12px}.pitch{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:repeating-linear-gradient(90deg,#287d3d 0,#287d3d 18px,#318b46 18px,#318b46 36px);padding:7px;border:2px solid #fff;min-height:88px}.pitch.full{grid-template-columns:1fr}.pitch.quarter{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}.pitch-zone{border:1px solid #ffffffb8;color:white;min-height:70px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:4px;text-shadow:0 1px 2px #164321}.pitch-zone small{font-size:9px}.pitch-zone strong{font-size:11px}.room-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.room{border:1px solid #dce5f0;border-radius:6px;padding:7px}.room strong,.room span{display:block}.room strong{color:#315b8b;font-size:10px}.room span{margin-top:3px;font-size:10px}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.pitch-card{break-inside:avoid}}</style></head><body><header><h1>SKE GIRLS · VELD- EN KLEEDKAMERINDELING</h1><p>'+escapeHtml(fieldDateLabel(date))+'</p></header><h2>Overzicht per ploeg</h2><table><thead><tr><th>Ploeg</th><th>Veld</th><th>Kleedkamer</th></tr></thead><tbody>'+rows+'</tbody></table><h2>Terreinverdeling</h2><div class="pitches">'+fieldCards+'</div><h2>Kleedkamers en lokalen</h2><div class="room-grid">'+rooms+'</div><script>window.onload=()=>window.print();<\/script></body></html>');
+ win.document.close();
 }
 function renderFieldOverview(){
  const body=$("fieldOverviewBody");
@@ -1310,6 +1340,7 @@ $("adminPrintTabBtn").addEventListener("click",()=>switchAdminTab("print"));
 $("fieldLayoutTabBtn").addEventListener("click",openFieldLayoutTab);
 $("loadFieldLayoutBtn").addEventListener("click",loadFieldLayout);
 $("saveFieldLayoutBtn").addEventListener("click",saveFieldLayout);
+$("printFieldLayoutBtn").addEventListener("click",printFieldLayout);
 $("addFieldTeamBtn").addEventListener("click",addFieldTeam);
 $("fieldTeamName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addFieldTeam();}});
 $("fieldTeamList").addEventListener("click",handleFieldLayoutClick);

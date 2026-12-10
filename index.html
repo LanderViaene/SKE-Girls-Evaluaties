@@ -431,7 +431,7 @@ function renderFieldOverview(){
  const fieldForTeam=team=>{
   const entry=Object.entries(fieldLayoutState.field_assignments||{}).find(([,value])=>value===team);
   if(!entry)return "";
-  const match=entry[0].match(/^field(\\d+)-(.+)$/);
+  const match=entry[0].match(/^field(\d+)-(.+)$/);
   if(!match)return entry[0];
   const field=Number(match[1]),zone=match[2];
   let label=zone==="full"?"volledig veld":zone==="A"?(field===2?"kant Tennis":"kant A"):zone==="B"?(field===2?"kant Basket":"kant B"):"kwart "+zone;

@@ -62,3 +62,7 @@ using (
     where c.id = auth.uid() and c.role = 'admin'
   )
 );
+
+-- Bewaart per terrein of het volledig, in twee helften of in vier kwartvelden wordt verdeeld.
+alter table public.field_layouts
+  add column if not exists field_divisions jsonb not null default '{}'::jsonb;

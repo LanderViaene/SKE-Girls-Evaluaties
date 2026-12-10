@@ -363,6 +363,113 @@ async function inviteNewCoach(event){
  }catch(e){message("inviteCoachNotice","Coach toevoegen mislukt: "+e.message,true);}
  finally{btn.disabled=false;btn.textContent="Maak uitnodigingslink";}
 }
+
+let fieldLayoutState={teams:[],field_assignments:{},room_assignments:{}};
+let selectedFieldTeam="";
+let fieldLayoutDirty=false;
+const FIELD_ROOMS=["SKEGirls","Tribune 1","Tribune 2","Tribune 3","Tribune 4","Container 1","Container 2","Container 3","Sporthal 4","Sporthal 5"];
+function localDateValue(){
+ const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function fieldDateLabel(value){
+ if(!value)return "geen datum";
+ return new Date(value+"T12:00:00").toLocaleDateString("nl-BE",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+}
+function renderFieldTeams(){
+ const host=$("fieldTeamList");
+ const teams=fieldLayoutState.teams||[];
+ host.innerHTML='<button type="button" class="field-team-chip '+(!selectedFieldTeam?'active':'')+'" data-select-team="">Geen ploeg geselecteerd</button>'+
+  teams.map(team=>'<span class="field-team-chip '+(selectedFieldTeam===team?'active':'')+'" style="display:inline-flex;gap:7px;align-items:center"><button type="button" style="border:0;background:transparent;color:inherit;padding:0;cursor:pointer;font:inherit" data-select-team="'+escapeHtml(team)+'">'+escapeHtml(team)+'</button><button type="button" aria-label="Verwijder '+escapeHtml(team)+'" title="Ploeg verwijderen" style="border:0;background:transparent;color:#9b3030;cursor:pointer;padding:0 2px" data-remove-team="'+escapeHtml(team)+'">×</button></span>').join("");
+}
+function renderFieldLayout(){
+ renderFieldTeams();
+ const grid=$("fieldLayoutGrid");
+ grid.innerHTML=Array.from({length:6},(_,i)=>{
+  const field=i+1, caption=field===2?["kant Tennis","kant Basket"]:["linkerhelft","rechterhelft"];
+  return '<div class="field-card"><div class="field-card-head"><span>Terrein '+field+'</span><small>A = '+caption[0]+' · B = '+caption[1]+'</small></div><div class="field-pitch">'+["A","B"].map(side=>{
+   const key="field"+field+"-"+side,team=fieldLayoutState.field_assignments[key]||"";
+   return '<button type="button" class="field-half '+(team?'selected':'')+'" data-field-zone="'+key+'"><span>'+side+'</span><strong>'+escapeHtml(team||"vrij")+'</strong></button>';
+  }).join("")+'</div></div>';
+ }).join("");
+ $("fieldRoomGrid").innerHTML=FIELD_ROOMS.map(room=>{
+  const team=fieldLayoutState.room_assignments[room]||"";
+  return '<button type="button" class="field-room '+(team?'assigned':'')+'" data-field-room="'+escapeHtml(room)+'"><strong>'+escapeHtml(room)+'</strong><span>'+escapeHtml(team||"vrij")+'</span></button>';
+ }).join("");
+}
+function setFieldLayoutNotice(text,isError=false){
+ const el=$("fieldLayoutNotice");el.textContent=text;el.classList.remove("hidden","error");if(isError)el.classList.add("error");
+}
+function markFieldLayoutChanged(){fieldLayoutDirty=true;setFieldLayoutNotice("Er zijn niet-bewaarde wijzigingen.");}
+function canOpenFieldLayoutDate(){
+ if(fieldLayoutDirty&&!confirm("Je hebt wijzigingen die nog niet bewaard zijn. Wil je die annuleren en een andere datum openen?"))return false;
+ return true;
+}
+async function loadFieldLayout(){
+ if(!activeCoach||activeCoach.role!=="admin"){setFieldLayoutNotice("Alleen administrators kunnen de veldindeling beheren.",true);return;}
+ const date=$("fieldLayoutDate").value;
+ if(!date){setFieldLayoutNotice("Kies eerst een datum.",true);return;}
+ if(!canOpenFieldLayoutDate())return;
+ const btn=$("loadFieldLayoutBtn");btn.disabled=true;
+ try{
+  const {data,error}=await client.from("field_layouts").select("*").eq("layout_date",date).maybeSingle();
+  if(error)throw error;
+  fieldLayoutState=data?{teams:Array.isArray(data.teams)?data.teams:[],field_assignments:data.field_assignments||{},room_assignments:data.room_assignments||{}}:{teams:[],field_assignments:{},room_assignments:{}};
+  selectedFieldTeam="";fieldLayoutDirty=false;renderFieldLayout();
+  setFieldLayoutNotice(data?"Bewaarde indeling geladen voor "+fieldDateLabel(date)+".":"Voor "+fieldDateLabel(date)+" bestaat nog geen indeling. Je kunt een nieuwe maken.");
+ }catch(error){setFieldLayoutNotice("Indeling laden mislukt: "+error.message+". Controleer of het SQL-bestand field-layouts.sql al in Supabase is uitgevoerd.",true);}
+ finally{btn.disabled=false;}
+}
+async function saveFieldLayout(){
+ if(!activeCoach||activeCoach.role!=="admin"){setFieldLayoutNotice("Alleen administrators kunnen de veldindeling bewaren.",true);return;}
+ const date=$("fieldLayoutDate").value;if(!date){setFieldLayoutNotice("Kies eerst een datum.",true);return;}
+ const btn=$("saveFieldLayoutBtn");btn.disabled=true;btn.textContent="Bewaren…";
+ try{
+  const payload={layout_date:date,teams:fieldLayoutState.teams||[],field_assignments:fieldLayoutState.field_assignments||{},room_assignments:fieldLayoutState.room_assignments||{},updated_by:activeCoachUserId,updated_at:new Date().toISOString()};
+  const {error}=await client.from("field_layouts").upsert(payload,{onConflict:"layout_date"});
+  if(error)throw error;
+  fieldLayoutDirty=false;setFieldLayoutNotice("De veldindeling voor "+fieldDateLabel(date)+" is bewaard.");
+ }catch(error){setFieldLayoutNotice("Bewaren mislukt: "+error.message+". Controleer of het SQL-bestand field-layouts.sql al in Supabase is uitgevoerd.",true);}
+ finally{btn.disabled=false;btn.textContent="Indeling bewaren";}
+}
+function addFieldTeam(){
+ const input=$("fieldTeamName"),name=input.value.trim();
+ if(!name)return;
+ if((fieldLayoutState.teams||[]).some(x=>x.toLocaleLowerCase("nl-BE")===name.toLocaleLowerCase("nl-BE"))){setFieldLayoutNotice("Deze ploeg staat al in de lijst.",true);return;}
+ fieldLayoutState.teams.push(name);selectedFieldTeam=name;input.value="";markFieldLayoutChanged();renderFieldLayout();
+}
+function handleFieldLayoutClick(event){
+ const select=event.target.closest("[data-select-team]");
+ if(select){selectedFieldTeam=select.dataset.selectTeam||"";renderFieldTeams();return;}
+ const remove=event.target.closest("[data-remove-team]");
+ if(remove){
+  const name=remove.dataset.removeTeam;
+  if(!confirm("Ploeg "+name+" verwijderen uit deze datum? De toewijzingen van deze ploeg worden ook vrijgemaakt."))return;
+  fieldLayoutState.teams=fieldLayoutState.teams.filter(x=>x!==name);
+  Object.keys(fieldLayoutState.field_assignments).forEach(k=>{if(fieldLayoutState.field_assignments[k]===name)delete fieldLayoutState.field_assignments[k];});
+  Object.keys(fieldLayoutState.room_assignments).forEach(k=>{if(fieldLayoutState.room_assignments[k]===name)delete fieldLayoutState.room_assignments[k];});
+  if(selectedFieldTeam===name)selectedFieldTeam="";
+  markFieldLayoutChanged();renderFieldLayout();return;
+ }
+ const zone=event.target.closest("[data-field-zone]");
+ if(zone){
+  const key=zone.dataset.fieldZone;
+  if(selectedFieldTeam)fieldLayoutState.field_assignments[key]=selectedFieldTeam;else delete fieldLayoutState.field_assignments[key];
+  markFieldLayoutChanged();renderFieldLayout();return;
+ }
+ const room=event.target.closest("[data-field-room]");
+ if(room){
+  const key=room.dataset.fieldRoom;
+  if(selectedFieldTeam)fieldLayoutState.room_assignments[key]=selectedFieldTeam;else delete fieldLayoutState.room_assignments[key];
+  markFieldLayoutChanged();renderFieldLayout();
+ }
+}
+async function openFieldLayoutTab(){
+ if(!activeCoach||activeCoach.role!=="admin"){message("appNotice","Alleen de administrator kan de veldindeling openen.",true);return;}
+ switchAdminTab("field");
+ if(!$("fieldLayoutDate").value)$("fieldLayoutDate").value=localDateValue();
+ await loadFieldLayout();
+}
+
 function switchAdminTab(tab){
  const tabs={coaches:"adminCoachesTab",players:"adminPlayersTab",assignments:"adminAssignmentsTab",team:"adminTeamTab",print:"adminPrintTab",field:"fieldLayoutTab"};
  Object.entries(tabs).forEach(([key,id])=>$(id).classList.toggle("hidden",key!==tab));
@@ -1131,6 +1238,17 @@ $("closeTeamOverview").addEventListener("click",()=>switchAdminTab("coaches"));
 $("adminCoachesTabBtn").addEventListener("click",()=>switchAdminTab("coaches"));
 $("adminAssignmentsTabBtn").addEventListener("click",()=>switchAdminTab("assignments"));
 $("adminPrintTabBtn").addEventListener("click",()=>switchAdminTab("print"));
+
+$("fieldLayoutTabBtn").addEventListener("click",openFieldLayoutTab);
+$("loadFieldLayoutBtn").addEventListener("click",loadFieldLayout);
+$("saveFieldLayoutBtn").addEventListener("click",saveFieldLayout);
+$("addFieldTeamBtn").addEventListener("click",addFieldTeam);
+$("fieldTeamName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addFieldTeam();}});
+$("fieldTeamList").addEventListener("click",handleFieldLayoutClick);
+$("fieldLayoutGrid").addEventListener("click",handleFieldLayoutClick);
+$("fieldRoomGrid").addEventListener("click",handleFieldLayoutClick);
+$("fieldLayoutDate").addEventListener("change",()=>{if(fieldLayoutDirty&&!confirm("Je hebt wijzigingen die nog niet bewaard zijn. Wil je de nieuwe datum openen en deze wijzigingen annuleren?"))return;loadFieldLayout();});
+
 $("coachProgressBtn").addEventListener("click",async()=>{
  if(!activeCoach||activeCoach.role!=="admin"){message("appNotice","Alleen de administrator kan de voortgang van trainers bekijken.",true);return;}
  $("coachProgressPanel").classList.remove("hidden");$("coachProgressPanel").scrollIntoView({behavior:"smooth",block:"start"});await loadCoachProgress();

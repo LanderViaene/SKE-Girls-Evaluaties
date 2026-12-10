@@ -92,8 +92,11 @@ footer{text-align:center;color:#8a9bb0;font-size:11px;font-weight:700;letter-spa
 .field-card{background:#e8f4e9;border:1px solid #b7d7bd;border-radius:14px;padding:10px;box-shadow:0 3px 10px #173b2012;min-width:0}
 .field-card-head{display:flex;justify-content:space-between;gap:8px;align-items:center;color:#244a30;font-weight:800;font-size:14px;margin-bottom:8px}
 .field-card-head small{font-size:10px;font-weight:600;text-align:right}
+.field-division-select{max-width:125px;padding:5px;border:1px solid #b7d7bd;border-radius:7px;background:white;color:#244a30;font-size:11px}
 .field-pitch{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:repeating-linear-gradient(90deg,#2c8a46 0,#2c8a46 25px,#318f4b 25px,#318f4b 50px);border:2px solid #d5ecd5;border-radius:9px;padding:5px;min-height:115px;position:relative}
 .field-half{border:1px solid #c8e3c7;background:#ffffff1a;color:white;border-radius:6px;min-height:100px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;font-weight:800;text-shadow:0 1px 3px #164321;cursor:pointer}
+.field-pitch.quarter-pitch{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;min-height:180px}
+.field-pitch.quarter-pitch .field-half{min-height:78px}
 .field-half:hover,.field-half.selected{outline:3px solid #f6cf4b;outline-offset:-3px;background:#ffffff35}
 .field-half span{font-size:11px;opacity:.9}
 .field-half strong{font-size:13px;text-align:center;padding:0 4px;overflow-wrap:anywhere}
@@ -365,7 +368,8 @@ async function inviteNewCoach(event){
  finally{btn.disabled=false;btn.textContent="Maak uitnodigingslink";}
 }
 
-let fieldLayoutState={teams:[],field_assignments:{},room_assignments:{}};
+const DEFAULT_FIELD_TEAMS=["Provinciale 1","Provinciale 2","Provinciale 3","Meisjes U16-1","Meisjes U16-2","Meisjes U13- 1","Meisjes U13- 2","Meisjes U13- 3","Meisjes U8-1","Meisjes U8-2"];
+let fieldLayoutState={teams:[...DEFAULT_FIELD_TEAMS],field_assignments:{},field_divisions:{},room_assignments:{}};
 let selectedFieldTeam="";
 let fieldLayoutDirty=false;
 let fieldLayoutLoadedDate="";
@@ -387,10 +391,14 @@ function renderFieldLayout(){
  renderFieldTeams();
  const grid=$("fieldLayoutGrid");
  grid.innerHTML=Array.from({length:6},(_,i)=>{
-  const field=i+1, caption=field===2?["kant Tennis","kant Basket"]:["linkerhelft","rechterhelft"];
-  return '<div class="field-card"><div class="field-card-head"><span>Terrein '+field+'</span><small>A = '+caption[0]+' · B = '+caption[1]+'</small></div><div class="field-pitch">'+["A","B"].map(side=>{
-   const key="field"+field+"-"+side,team=fieldLayoutState.field_assignments[key]||"";
-   return '<button type="button" class="field-half '+(team?'selected':'')+'" data-field-zone="'+key+'"><span>'+side+'</span><strong>'+escapeHtml(team||"vrij")+'</strong></button>';
+  const field=i+1, caption=field===2?["kant Tennis","kant Basket"]:["kant A","kant B"];
+  const mode=fieldLayoutState.field_divisions?.["field"+field]||"half";
+  const slots=mode==="full"?[{key:"field"+field+"-full",label:"Volledig veld"}]:
+   mode==="quarter"?["A1","A2","B1","B2"].map(x=>({key:"field"+field+"-"+x,label:"Kwart "+x})):
+   [{key:"field"+field+"-A",label:caption[0]},{key:"field"+field+"-B",label:caption[1]}];
+  return '<div class="field-card"><div class="field-card-head"><span>Terrein '+field+'</span><select class="field-division-select" data-field-division="'+field+'" aria-label="Veldverdeling terrein '+field+'"><option value="full" '+(mode==="full"?"selected":"")+'>Volledig veld</option><option value="half" '+(mode==="half"?"selected":"")+'>2 helften</option><option value="quarter" '+(mode==="quarter"?"selected":"")+'>4 kwartvelden</option></select></div><div class="field-pitch '+(mode==="quarter"?"quarter-pitch":"")+'">'+slots.map(slot=>{
+   const team=fieldLayoutState.field_assignments[slot.key]||"";
+   return '<button type="button" class="field-half '+(team?'selected':'')+'" data-field-zone="'+slot.key+'"><span>'+slot.label+'</span><strong>'+escapeHtml(team||"vrij")+'</strong></button>';
   }).join("")+'</div></div>';
  }).join("");
  $("fieldRoomGrid").innerHTML=FIELD_ROOMS.map(room=>{
@@ -415,7 +423,7 @@ async function loadFieldLayout(){
  try{
   const {data,error}=await client.from("field_layouts").select("*").eq("layout_date",date).maybeSingle();
   if(error)throw error;
-  fieldLayoutState=data?{teams:Array.isArray(data.teams)?data.teams:[],field_assignments:data.field_assignments||{},room_assignments:data.room_assignments||{}}:{teams:[],field_assignments:{},room_assignments:{}};
+  fieldLayoutState=data?{teams:[...new Set([...DEFAULT_FIELD_TEAMS,...(Array.isArray(data.teams)?data.teams:[])])],field_assignments:data.field_assignments||{},field_divisions:data.field_divisions||{},room_assignments:data.room_assignments||{}}:{teams:[...DEFAULT_FIELD_TEAMS],field_assignments:{},field_divisions:{},room_assignments:{}};
   selectedFieldTeam="";fieldLayoutDirty=false;fieldLayoutLoadedDate=date;renderFieldLayout();
   setFieldLayoutNotice(data?"Bewaarde indeling geladen voor "+fieldDateLabel(date)+".":"Voor "+fieldDateLabel(date)+" bestaat nog geen indeling. Je kunt een nieuwe maken.");
  }catch(error){setFieldLayoutNotice("Indeling laden mislukt: "+error.message+". Controleer of het SQL-bestand field-layouts.sql al in Supabase is uitgevoerd.",true);}
@@ -426,7 +434,7 @@ async function saveFieldLayout(){
  const date=$("fieldLayoutDate").value;if(!date){setFieldLayoutNotice("Kies eerst een datum.",true);return;}
  const btn=$("saveFieldLayoutBtn");btn.disabled=true;btn.textContent="Bewaren…";
  try{
-  const payload={layout_date:date,teams:fieldLayoutState.teams||[],field_assignments:fieldLayoutState.field_assignments||{},room_assignments:fieldLayoutState.room_assignments||{},updated_by:activeCoachUserId,updated_at:new Date().toISOString()};
+  const payload={layout_date:date,teams:fieldLayoutState.teams||[],field_assignments:fieldLayoutState.field_assignments||{},field_divisions:fieldLayoutState.field_divisions||{},room_assignments:fieldLayoutState.room_assignments||{},updated_by:activeCoachUserId,updated_at:new Date().toISOString()};
   const {error}=await client.from("field_layouts").upsert(payload,{onConflict:"layout_date"});
   if(error)throw error;
   fieldLayoutDirty=false;setFieldLayoutNotice("De veldindeling voor "+fieldDateLabel(date)+" is bewaard.");
@@ -450,6 +458,16 @@ function handleFieldLayoutClick(event){
   Object.keys(fieldLayoutState.field_assignments).forEach(k=>{if(fieldLayoutState.field_assignments[k]===name)delete fieldLayoutState.field_assignments[k];});
   Object.keys(fieldLayoutState.room_assignments).forEach(k=>{if(fieldLayoutState.room_assignments[k]===name)delete fieldLayoutState.room_assignments[k];});
   if(selectedFieldTeam===name)selectedFieldTeam="";
+  markFieldLayoutChanged();renderFieldLayout();return;
+ }
+ const division=event.target.closest("[data-field-division]");
+ if(division){
+  const field=division.dataset.fieldDivision, next=division.value, prefix="field"+field+"-";
+  const occupied=Object.keys(fieldLayoutState.field_assignments).some(k=>k.startsWith(prefix)&&fieldLayoutState.field_assignments[k]);
+  if(occupied&&!confirm("De veldverdeling wijzigen maakt de huidige toewijzingen op dit terrein vrij. Wil je doorgaan?")){division.value=fieldLayoutState.field_divisions?.["field"+field]||"half";return;}
+  Object.keys(fieldLayoutState.field_assignments).forEach(k=>{if(k.startsWith(prefix))delete fieldLayoutState.field_assignments[k];});
+  if(!fieldLayoutState.field_divisions)fieldLayoutState.field_divisions={};
+  fieldLayoutState.field_divisions["field"+field]=next;
   markFieldLayoutChanged();renderFieldLayout();return;
  }
  const zone=event.target.closest("[data-field-zone]");
@@ -1248,6 +1266,7 @@ $("addFieldTeamBtn").addEventListener("click",addFieldTeam);
 $("fieldTeamName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addFieldTeam();}});
 $("fieldTeamList").addEventListener("click",handleFieldLayoutClick);
 $("fieldLayoutGrid").addEventListener("click",handleFieldLayoutClick);
+$("fieldLayoutGrid").addEventListener("change",handleFieldLayoutClick);
 $("fieldRoomGrid").addEventListener("click",handleFieldLayoutClick);
 $("fieldLayoutDate").addEventListener("change",loadFieldLayout);
 

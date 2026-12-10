@@ -1247,7 +1247,7 @@ $("fieldTeamName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventD
 $("fieldTeamList").addEventListener("click",handleFieldLayoutClick);
 $("fieldLayoutGrid").addEventListener("click",handleFieldLayoutClick);
 $("fieldRoomGrid").addEventListener("click",handleFieldLayoutClick);
-$("fieldLayoutDate").addEventListener("change",()=>{if(fieldLayoutDirty&&!confirm("Je hebt wijzigingen die nog niet bewaard zijn. Wil je de nieuwe datum openen en deze wijzigingen annuleren?"))return;loadFieldLayout();});
+$("fieldLayoutDate").addEventListener("change",loadFieldLayout);
 
 $("coachProgressBtn").addEventListener("click",async()=>{
  if(!activeCoach||activeCoach.role!=="admin"){message("appNotice","Alleen de administrator kan de voortgang van trainers bekijken.",true);return;}

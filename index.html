@@ -188,6 +188,8 @@ async function showDashboard(session){
   if(!session){showLogin();return}
   const loadVersion=++dashboardLoadVersion;
   $("invitePasswordPanel").classList.add("hidden");
+  // Herstel de gewone speelsterslijst, ook wanneer dezelfde browser eerder het adminpanel toonde.
+  document.querySelector(".workspace-grid").classList.remove("hidden");
   // Verberg beheerdersfuncties standaard, tot het coachprofiel is gecontroleerd.
   $("adminTools").hidden = true;
   $("adminTools").classList.add("hidden");

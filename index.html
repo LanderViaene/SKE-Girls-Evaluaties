@@ -83,6 +83,33 @@ footer{text-align:center;color:#8a9bb0;font-size:11px;font-weight:700;letter-spa
 .player-actions button{padding:7px 10px;font-size:11px;border-radius:9px}
 .player-name{padding-bottom:5px}
 
+
+/* Veldindeling — apart administratief onderdeel */
+.field-layout-toolbar{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:14px 0}
+.field-layout-toolbar>div{min-width:190px;flex:1}
+.field-layout-toolbar input,.field-layout-toolbar select,.field-team-add input{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink)}
+.field-layout-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0 22px}
+.field-card{background:#e8f4e9;border:1px solid #b7d7bd;border-radius:14px;padding:10px;box-shadow:0 3px 10px #173b2012;min-width:0}
+.field-card-head{display:flex;justify-content:space-between;gap:8px;align-items:center;color:#244a30;font-weight:800;font-size:14px;margin-bottom:8px}
+.field-card-head small{font-size:10px;font-weight:600;text-align:right}
+.field-pitch{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:repeating-linear-gradient(90deg,#2c8a46 0,#2c8a46 25px,#318f4b 25px,#318f4b 50px);border:2px solid #d5ecd5;border-radius:9px;padding:5px;min-height:115px;position:relative}
+.field-half{border:1px solid #c8e3c7;background:#ffffff1a;color:white;border-radius:6px;min-height:100px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;font-weight:800;text-shadow:0 1px 3px #164321;cursor:pointer}
+.field-half:hover,.field-half.selected{outline:3px solid #f6cf4b;outline-offset:-3px;background:#ffffff35}
+.field-half span{font-size:11px;opacity:.9}
+.field-half strong{font-size:13px;text-align:center;padding:0 4px;overflow-wrap:anywhere}
+.field-rooms{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:10px 0 20px}
+.field-room{border:1px solid var(--line);background:#f8fafc;border-radius:11px;padding:10px;min-height:58px;text-align:left;cursor:pointer;color:var(--ink)}
+.field-room strong{display:block;font-size:12px;color:#315b8b}
+.field-room span{display:block;font-size:12px;color:#64806b;margin-top:3px;overflow-wrap:anywhere}
+.field-room.assigned{background:#eaf5ff;border-color:#a9cce9}
+.field-team-add{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.field-team-add>div{flex:1;min-width:180px}
+.field-team-chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.field-team-chip{border:1px solid var(--line);border-radius:20px;padding:6px 10px;background:#f4f7fb;font-size:12px;cursor:pointer}
+.field-team-chip.active{background:#dcecff;border-color:#75a7d8;font-weight:800}
+.field-layout-hint{color:var(--muted);font-size:13px;margin:8px 0}
+@media(max-width:850px){.field-layout-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.field-rooms{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){.field-layout-grid{grid-template-columns:1fr}.field-rooms{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -116,6 +143,7 @@ footer{text-align:center;color:#8a9bb0;font-size:11px;font-weight:700;letter-spa
   <button id="adminAssignmentsTabBtn" class="secondary" type="button" aria-selected="false">Coach-speelster koppelingen</button>
   <button id="teamOverviewBtn" class="secondary" type="button" aria-selected="false">Teamoverzicht</button>
   <button id="adminPrintTabBtn" class="secondary" type="button" aria-selected="false">Beoordelingen afdrukken</button>
+  <button id="fieldLayoutTabBtn" class="secondary" type="button" aria-selected="false">Veldindeling</button>
  </div>
  <div id="adminCoachesTab" class="admin-tab-panel">
   <div class="admin-grid"><section class="admin-box"><h3>Coach toevoegen</h3><p class="small-muted">Maak een persoonlijke uitnodigingslink. Je stuurt die zelf door via WhatsApp of e-mail; er wordt geen e-mail verstuurd door Supabase.</p><form id="inviteCoachForm"><label for="newCoachName">NAAM COACH</label><input id="newCoachName" type="text" maxlength="100" required placeholder="Voornaam en familienaam"><label for="newCoachEmail">E-MAILADRES</label><input id="newCoachEmail" type="email" required placeholder="coach@voorbeeld.be"><button id="inviteCoachBtn" class="primary" type="submit">Maak uitnodigingslink</button></form><div id="inviteCoachNotice" class="notice hidden"></div><div id="inviteLinkBox" class="hidden"><label for="inviteLinkInput">PERSOONLIJKE UITNODIGINGSLINK</label><input id="inviteLinkInput" type="text" readonly><div class="actions"><button id="copyInviteLinkBtn" class="secondary" type="button">Kopieer link</button></div><p class="small-muted">Stuur deze link alleen naar de bedoelde coach. De link is persoonlijk en tijdelijk geldig.</p></div></section><section class="admin-box"><h3>Alle coaches</h3><div id="adminCoachList" class="admin-list">Coaches laden…</div></section></div>
@@ -135,6 +163,25 @@ footer{text-align:center;color:#8a9bb0;font-size:11px;font-weight:700;letter-spa
  </div>
  <div id="adminPrintTab" class="admin-tab-panel hidden">
   <section class="admin-box"><h3>Alle beoordelingen afdrukken</h3><p class="small-muted">Maak één volledig rapport met de beoordelingen van alle speelsters. Je kunt het rapport daarna afdrukken of als PDF bewaren.</p><button id="exportAllEvaluationsBtn" class="primary" type="button">Alle beoordelingen afdrukken (PDF)</button></section>
+ </div>
+ <div id="fieldLayoutTab" class="admin-tab-panel hidden">
+  <section class="admin-box">
+   <div class="topline"><div><h2>Veldindeling</h2><p class="small-muted">Maak en bewaar per datum de terrein- en kleedkamerindeling.</p></div></div>
+   <div class="field-layout-toolbar">
+    <div><label for="fieldLayoutDate">DATUM</label><input id="fieldLayoutDate" type="date"></div>
+    <button id="loadFieldLayoutBtn" class="secondary" type="button">Datum openen</button>
+    <button id="saveFieldLayoutBtn" class="primary" type="button">Indeling bewaren</button>
+   </div>
+   <div id="fieldLayoutNotice" class="notice hidden" role="status"></div>
+   <div class="field-team-add">
+    <div><label for="fieldTeamName">PLOEG TOEVOEGEN</label><input id="fieldTeamName" type="text" maxlength="60" placeholder="Bijv. U8.1 of Dames"></div>
+    <button id="addFieldTeamBtn" class="secondary" type="button">Ploeg toevoegen</button>
+   </div>
+   <div id="fieldTeamList" class="field-team-chips"></div>
+   <p class="field-layout-hint">Kies eerst een ploeg. Klik daarna op een terreinhelft of kleedkamer om die toe te wijzen. Klik op een bezette plek zonder ploegkeuze om ze vrij te maken. Bij 5v5 kies je dus één helft (A of B).</p>
+   <h3>Velden</h3><div id="fieldLayoutGrid" class="field-layout-grid"></div>
+   <h3>Kleedkamers en lokalen</h3><div id="fieldRoomGrid" class="field-rooms"></div>
+  </section>
  </div>
 </div>
 </div><div class="workspace-grid"><aside class="player-sidebar"><div class="topline" style="margin-top:4px"><div><h2 style="margin:0">Speelsters</h2><p id="playerInfo">De lijst wordt geladen…</p></div></div><button id="exportMyEvaluationsBtn" class="secondary hidden" type="button" style="width:100%;margin-top:12px">Mijn evaluaties afdrukken (PDF)</button><div class="player-search"><input id="playerSearch" type="search" placeholder="Zoek een speelster…" aria-label="Zoek een speelster"></div><label for="playerStatusPeriod" class="small-muted" style="display:block;margin:12px 0 5px">STATUS EVALUATIE</label><select id="playerStatusPeriod" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:9px"><option value="2026-12">December 2026</option><option value="2027-06">Juni 2027</option></select><div id="playerList" class="list"></div></aside><div id="evaluationPanel" class="eval-wrap hidden"></div></div>
@@ -317,9 +364,9 @@ async function inviteNewCoach(event){
  finally{btn.disabled=false;btn.textContent="Maak uitnodigingslink";}
 }
 function switchAdminTab(tab){
- const tabs={coaches:"adminCoachesTab",players:"adminPlayersTab",assignments:"adminAssignmentsTab",team:"adminTeamTab",print:"adminPrintTab"};
+ const tabs={coaches:"adminCoachesTab",players:"adminPlayersTab",assignments:"adminAssignmentsTab",team:"adminTeamTab",print:"adminPrintTab",field:"fieldLayoutTab"};
  Object.entries(tabs).forEach(([key,id])=>$(id).classList.toggle("hidden",key!==tab));
- const buttons={coaches:"adminCoachesTabBtn",players:"managePlayersBtn",assignments:"adminAssignmentsTabBtn",team:"teamOverviewBtn",print:"adminPrintTabBtn"};
+ const buttons={coaches:"adminCoachesTabBtn",players:"managePlayersBtn",assignments:"adminAssignmentsTabBtn",team:"teamOverviewBtn",print:"adminPrintTabBtn",field:"fieldLayoutTabBtn"};
  Object.entries(buttons).forEach(([key,id])=>{const b=$(id);b.classList.toggle("active",key===tab);b.setAttribute("aria-selected",key===tab?"true":"false");});
 }
 async function openAdminManagement(){

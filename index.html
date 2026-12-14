@@ -323,7 +323,8 @@ async function showDashboard(session){
         const info=document.createElement("div");info.append(name,status);
         const actions=document.createElement("div");actions.className="player-actions";
         const open=document.createElement("button");open.type="button";open.className="secondary";open.textContent="Openen";open.addEventListener("click",()=>renderEvaluation(p));
-        actions.append(open);row.append(info,actions);playerList.appendChild(row);
+        const print=document.createElement("button");print.type="button";print.className="secondary";print.textContent="Evaluatiefiche PDF";print.addEventListener("click",()=>printLatestPlayerEvaluation(p));
+        actions.append(open,print);row.append(info,actions);playerList.appendChild(row);
       });
       if(!filtered.length){const empty=document.createElement("p");empty.textContent=normalized?"Geen speelsters gevonden.":"Er zijn nog geen speelsters beschikbaar.";playerList.appendChild(empty);}
     };
@@ -999,6 +1000,26 @@ function printPlayerMeetingReport(player,rows){
  if(!win){alert("Sta pop-ups toe voor deze website om de gespreksvoorbereiding af te drukken of als PDF op te slaan.");return;}
  win.document.open();win.document.write(doc);win.document.close();
 }
+
+async function printLatestPlayerEvaluation(player){
+ try{
+  const {data:rows,error}=await client.from("evaluations").select("*").eq("player_id",player.id);
+  if(error)throw error;
+  const ordered=[...(rows||[])].sort((a,b)=>{
+   const dateA=String(a.evaluation_date||a.Month||a.month||"");
+   const dateB=String(b.evaluation_date||b.Month||b.month||"");
+   return dateB.localeCompare(dateA);
+  });
+  if(!ordered.length){
+   message("appNotice","Er is nog geen opgeslagen evaluatie voor "+player.name+".",true);
+   return;
+  }
+  printEvaluation(ordered[0],player);
+ }catch(error){
+  message("appNotice","De evaluatiefiche kon niet worden opgehaald: "+(error.message||String(error)),true);
+ }
+}
+
 function printEvaluation(row,player){
  const scores=row.scores||{};
  const esc=escapeHtml;

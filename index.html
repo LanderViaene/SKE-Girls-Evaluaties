@@ -784,24 +784,32 @@ function categoryAverages(row){
  return Object.keys(CRITERIA).map(group=>CRITERIA[group].reduce((sum,item)=>sum+(Number(scores[group]?.[item])||0),0)/CRITERIA[group].length);
 }
 function renderRadarChart(row,title="Radarprofiel"){
- const groups=Object.keys(CRITERIA),values=categoryAverages(row),cx=210,cy=178,r=112,angles=[-90,30,150];
+ const groups=Object.keys(CRITERIA),values=categoryAverages(row),cx=220,cy=190,r=122,angles=[-90,30,150];
  const point=(radius,index)=>[cx+Math.cos(angles[index]*Math.PI/180)*radius,cy+Math.sin(angles[index]*Math.PI/180)*radius];
  const polygon=scale=>angles.map((_,i)=>point(r*scale,i).join(",")).join(" ");
- let svg='<svg viewBox="0 0 420 365" role="img" aria-label="Radarprofiel: gemiddelde scores per onderdeel op een schaal van nul tot tien" style="display:block;width:100%;height:auto;max-width:460px;margin:0 auto">';
+ const pointColors=["#17477e","#d18b00","#16836f"];
+ let svg='<svg viewBox="0 0 440 390" role="img" aria-label="Radarprofiel met drie duidelijk gemarkeerde scores op tien" style="display:block;width:100%;height:auto;max-width:480px;margin:0 auto">';
  [0.2,0.4,0.6,0.8,1].forEach((scale,index)=>{
-  svg+='<polygon points="'+polygon(scale)+'" fill="'+(index%2===0?'#f8fbff':'#ffffff')+'" stroke="#cbd8e7" stroke-width="1.2"/>';
-  svg+='<text x="'+(cx+7)+'" y="'+(cy-r*scale+4)+'" font-size="10" fill="#718096">'+((index+1)*2)+'</text>';
+  svg+='<polygon points="'+polygon(scale)+'" fill="'+(index%2===0?'#f5f8fc':'#ffffff')+'" stroke="'+(index===4?'#8297b0':'#d5deea')+'" stroke-width="'+(index===4?'2':'1.2')+'"/>';
+  svg+='<text x="'+(cx+8)+'" y="'+(cy-r*scale+4)+'" font-size="11" fill="#52657b" font-weight="700">'+((index+1)*2)+'</text>';
  });
- angles.forEach((angle,i)=>{const p=point(r,i);svg+='<line x1="'+cx+'" y1="'+cy+'" x2="'+p[0]+'" y2="'+p[1]+'" stroke="#aebed0" stroke-width="1.4"/>';});
- const data=values.map((v,i)=>point(r*Math.max(0,Math.min(10,v))/10,i).join(",")).join(" ");
- svg+='<polygon points="'+data+'" fill="rgba(23,71,126,.22)" stroke="#17477e" stroke-width="3.5" stroke-linejoin="round"/>';
- values.forEach((v,i)=>{const p=point(r*Math.max(0,Math.min(10,v))/10,i);svg+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="6" fill="#f2c230" stroke="#17477e" stroke-width="2"/>';});
- svg+='<text x="210" y="22" text-anchor="middle" font-size="15" fill="#123b70" font-weight="800">WEDSTRIJD</text><text x="365" y="326" text-anchor="middle" font-size="15" fill="#123b70" font-weight="800">MENTAAL</text><text x="55" y="326" text-anchor="middle" font-size="15" fill="#123b70" font-weight="800">TECHNIEK</text></svg>';
+ angles.forEach((angle,i)=>{const p=point(r,i);svg+='<line x1="'+cx+'" y1="'+cy+'" x2="'+p[0]+'" y2="'+p[1]+'" stroke="#9eafc3" stroke-width="1.8"/>';});
+ const points=values.map((v,i)=>point(r*Math.max(0,Math.min(10,v))/10,i));
+ const data=points.map(p=>p.join(",")).join(" ");
+ svg+='<polygon points="'+data+'" fill="rgba(23,71,126,.13)" stroke="#17477e" stroke-width="4.5" stroke-linejoin="round"/>';
+ points.forEach((p,i)=>{
+  const score=values[i].toLocaleString("nl-BE",{minimumFractionDigits:1,maximumFractionDigits:1});
+  const lx=p[0]+(i===1?20:i===2?-20:0),ly=p[1]+(i===0?-17:4);
+  svg+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="10" fill="'+pointColors[i]+'" stroke="#ffffff" stroke-width="3"/>';
+  svg+='<rect x="'+(lx-25)+'" y="'+(ly-15)+'" width="50" height="27" rx="8" fill="'+pointColors[i]+'" stroke="#ffffff" stroke-width="1.5"/>';
+  svg+='<text x="'+lx+'" y="'+(ly+4)+'" text-anchor="middle" font-size="14" font-weight="800" fill="#ffffff">'+score+'</text>';
+ });
+ svg+='<text x="220" y="20" text-anchor="middle" font-size="16" fill="#17477e" font-weight="800">WEDSTRIJD</text><text x="382" y="350" text-anchor="middle" font-size="16" fill="#a66c00" font-weight="800">MENTAAL</text><text x="58" y="350" text-anchor="middle" font-size="16" fill="#16836f" font-weight="800">TECHNIEK</text></svg>';
  const valuesText=groups.map((g,i)=>{
   const score=Math.max(0,Math.min(10,values[i]));
-  return '<div style="background:#fff;border:1px solid #dfe8f2;border-radius:12px;padding:12px;min-width:0"><div style="font-size:13px;font-weight:800;color:#17477e;margin-bottom:5px">'+escapeHtml(g)+'</div><div style="font-size:23px;font-weight:800;color:#173b67">'+values[i].toLocaleString("nl-BE",{minimumFractionDigits:1,maximumFractionDigits:1})+'<span style="font-size:12px;color:#718096"> / 10</span></div><div style="height:9px;background:#e8eef5;border-radius:99px;overflow:hidden;margin-top:8px"><div style="height:100%;width:'+score*10+'%;background:linear-gradient(90deg,#f2c230,#17477e);border-radius:99px"></div></div></div>';
+  return '<div style="background:#fff;border:2px solid '+pointColors[i]+';border-radius:12px;padding:12px;min-width:0"><div style="font-size:13px;font-weight:800;color:'+pointColors[i]+';margin-bottom:5px">'+escapeHtml(g)+'</div><div style="font-size:25px;font-weight:800;color:#173b67">'+values[i].toLocaleString("nl-BE",{minimumFractionDigits:1,maximumFractionDigits:1})+'<span style="font-size:12px;color:#718096"> / 10</span></div><div style="height:10px;background:#e8eef5;border-radius:99px;overflow:hidden;margin-top:8px"><div style="height:100%;width:'+score*10+'%;background:'+pointColors[i]+';border-radius:99px"></div></div></div>';
  }).join("");
- return '<div class="evolution" style="padding:18px"><strong style="font-size:17px">'+escapeHtml(title)+'</strong><p class="small-muted" style="margin:6px 0 0">Gemiddelde score per onderdeel. Hoe verder de blauwe vorm naar de buitenrand reikt, hoe hoger de score.</p><div style="max-width:460px;margin:8px auto 0">'+svg+'</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin:8px 0 0">'+valuesText+'</div><div class="small-muted" style="text-align:center;margin-top:9px">Schaal van 0 tot 10 · buitenste rand = 10</div></div>';
+ return '<div class="evolution" style="padding:18px"><strong style="font-size:17px">'+escapeHtml(title)+'</strong><p class="small-muted" style="margin:6px 0 0">De cijfers staan nu rechtstreeks bij de drie punten. Elke kleur hoort bij één onderdeel.</p><div style="max-width:480px;margin:8px auto 0">'+svg+'</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin:8px 0 0">'+valuesText+'</div><div class="small-muted" style="text-align:center;margin-top:9px">Schaal van 0 tot 10 · buitenste rand = 10</div></div>';
 }
 async function loadTeamOverview(){
  const host=$("teamOverviewContent");host.innerHTML='<p>Teamgegevens laden…</p>';

@@ -956,7 +956,7 @@ async function loadEvaluationHistory(player){
   if(activeCoach&&activeCoach.role==="admin"){
    const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.style.marginLeft="8px";remove.textContent="Verwijderen";remove.style.color="#a12d36";
    remove.addEventListener("click",async()=>{
-    const label=periodLabel(month)+" · "+date;
+    const label=periodLabel(month);
     if(!window.confirm("Wil je deze evaluatie van "+player.name+" ("+label+") definitief verwijderen? Dit kan niet ongedaan worden gemaakt."))return;
     remove.disabled=true;remove.textContent="Verwijderen…";
     const {error:deleteError}=await client.from("evaluations").delete().eq("id",row.id);

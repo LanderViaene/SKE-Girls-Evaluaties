@@ -256,6 +256,10 @@ function showInvitePassword(){
 async function showDashboard(session){
   if(!session){showLogin();return}
   const loadVersion=++dashboardLoadVersion;
+  // Elke nieuwe login start op het speelstersoverzicht, nooit met een formulier van de vorige sessie.
+  $("evaluationPanel").classList.add("hidden");
+  activePlayer=null;
+  editingEvaluationId=null;
   $("invitePasswordPanel").classList.add("hidden");
   // Herstel de gewone speelsterslijst, ook wanneer dezelfde browser eerder het adminpanel toonde.
   document.querySelector(".workspace-grid").classList.remove("hidden");

@@ -63,7 +63,7 @@ footer{text-align:center;color:#8a9bb0;font-size:11px;font-weight:700;letter-spa
 .criterion{padding:13px;background:#f7f9fc;border:1px solid #e8eef5;border-radius:13px}
 .criterion label{margin:0 0 7px;letter-spacing:0;font-size:13px;color:#344a65}
 .scoreline{display:flex;align-items:center;gap:10px}.scoreline input{width:78px;padding:8px 10px}.stars{display:inline-flex;gap:2px}
-.star-btn{display:inline-block!important;position:relative;z-index:2;background:transparent!important;border:0!important;color:#d5dce5;padding:2px 3px!important;margin:0!important;font-size:25px!important;line-height:1;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+.star-btn{display:inline-block!important;position:relative;z-index:2;background:transparent!important;border:0!important;color:#d5dce5;padding:1px!important;margin:0!important;font-size:20px!important;line-height:1;cursor:pointer;pointer-events:auto;touch-action:manipulation}
 .star-btn.on{color:#e6ad16}.star-btn:focus-visible{outline:2px solid var(--blue);border-radius:3px}
 .eval-text{margin-top:15px}.eval-text textarea{width:100%;min-height:78px;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;background:#fbfcfe}
 .totals{background:linear-gradient(135deg,#eef5fc,#fff9e6);border:1px solid #e4ebf3;padding:16px;border-radius:14px;margin-top:18px;font-weight:800;color:var(--blue)}
@@ -753,7 +753,7 @@ async function renderEvaluation(player){
  html+='<div id="historyBox" class="eval-text"><h3>Eerdere beoordelingen</h3><p>Opgeslagen beoordelingen worden geladen…</p></div>';
  html+='<div class="eval-meta"><div><label>EVALUATIEPERIODE</label><select id="evalMonth" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;font-size:16px"><option value="">Kies een periode</option></select></div></div>';
  Object.entries(CRITERIA).forEach(([group,items])=>{html+='<section class="category"><h3>'+group+' <small id="sub-'+group+'"></small></h3><div class="criteria">';
- items.forEach((item,i)=>{const id='s'+Object.keys(CRITERIA).indexOf(group)+'_'+i;html+='<div class="criterion"><label for="'+id+'">'+escapeHtml(item)+'</label><div class="scoreline"><input id="'+id+'" class="score-input" type="number" min="0" max="10" step="0.5" value="" required data-group="'+group+'" data-criterion="'+escapeHtml(item)+'"><span class="stars" id="stars-'+id+'" role="group" aria-label="Geef score voor '+escapeHtml(item)+'"><button type="button" class="star-btn" data-score="2" aria-label="2 punten">★</button><button type="button" class="star-btn" data-score="4" aria-label="4 punten">★</button><button type="button" class="star-btn" data-score="6" aria-label="6 punten">★</button><button type="button" class="star-btn" data-score="8" aria-label="8 punten">★</button><button type="button" class="star-btn" data-score="10" aria-label="10 punten">★</button></span></div></div>'});
+ items.forEach((item,i)=>{const id='s'+Object.keys(CRITERIA).indexOf(group)+'_'+i;html+='<div class="criterion"><label for="'+id+'">'+escapeHtml(item)+'</label><div class="scoreline"><input id="'+id+'" class="score-input" type="number" min="0" max="10" step="0.5" value="" required data-group="'+group+'" data-criterion="'+escapeHtml(item)+'"><span class="stars" id="stars-'+id+'" role="group" aria-label="Geef score voor '+escapeHtml(item)+'">'+Array.from({length:10},(_,n)=>'<button type="button" class="star-btn" data-score="'+(n+1)+'" aria-label="'+(n+1)+' punten">★</button>').join("")+'</span></div></div>'});
  html+='</div></section>'});
  html+='<div class="totals" id="evalTotals">Totaal: 0 / 430 · 0%</div>';
  html+='<div class="eval-text"><label for="evalConclusion">CONCLUSIE</label><textarea id="evalConclusion" required placeholder="Conclusie…"></textarea></div><div class="eval-text"><label for="evalAttention">AANDACHTSPUNTEN</label><textarea id="evalAttention" required placeholder="Werkpunten voor de komende periode…"></textarea></div>';
@@ -1005,7 +1005,7 @@ function printEvaluation(row,player){
  const sections=Object.entries(CRITERIA).map(([group,items])=>{
   const subtotal=items.reduce((sum,item)=>sum+(Number(scores[group]?.[item])||0),0);
   return '<section><h2>'+esc(group)+' <small>'+subtotal.toFixed(1)+' / '+(items.length*10)+'</small></h2><table><thead><tr><th>Beoordelingscriterium</th><th>Punten</th><th>Sterren</th></tr></thead><tbody>'+
-   items.map(item=>{const value=Number(scores[group]?.[item])||0;const stars=Math.round(value/2);return '<tr><td>'+esc(item)+'</td><td class="points">'+value.toLocaleString("nl-BE",{maximumFractionDigits:1})+'/10</td><td class="stars">'+('★'.repeat(stars))+'<span>'+('★'.repeat(5-stars))+'</span></td></tr>'}).join('')+
+   items.map(item=>{const value=Number(scores[group]?.[item])||0;const stars=Math.max(0,Math.min(10,Math.round(value)));return '<tr><td>'+esc(item)+'</td><td class="points">'+value.toLocaleString("nl-BE",{maximumFractionDigits:1})+'/10</td><td class="stars">'+('★'.repeat(stars))+'<span>'+('★'.repeat(10-stars))+'</span></td></tr>'}).join('')+
   '</tbody></table></section>';
  }).join('');
  const total=Number(row.score_total)||0;

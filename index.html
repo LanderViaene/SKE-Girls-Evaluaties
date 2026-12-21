@@ -152,7 +152,7 @@ footer{text-align:center;color:#8a9bb0;font-size:11px;font-weight:700;letter-spa
 </section>
 <section id="appPanel" class="panel hidden">
 <div class="topline"><div><div class="eyebrow">TRAINERSPLATFORM</div><h1>Dashboard</h1><p id="welcome">Ingelogd</p></div><div class="actions" style="margin-top:0"><button id="changePasswordToggle" class="secondary" type="button">Wachtwoord wijzigen</button><button id="logoutBtn" class="secondary">Uitloggen</button></div></div><section id="changePasswordPanel" class="admin-box hidden" style="margin-top:18px"><h3>Wachtwoord wijzigen</h3><p class="small-muted">Kies een nieuw persoonlijk wachtwoord van minstens 8 tekens.</p><form id="changePasswordForm"><label for="newAccountPassword">NIEUW WACHTWOORD</label><input id="newAccountPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Minstens 8 tekens"><label for="confirmAccountPassword">BEVESTIG NIEUW WACHTWOORD</label><input id="confirmAccountPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Herhaal je nieuwe wachtwoord"><div class="actions"><button id="changePasswordBtn" class="primary" type="submit">Wachtwoord opslaan</button><button id="cancelPasswordChange" class="secondary" type="button">Annuleren</button></div></form><div id="changePasswordNotice" class="notice hidden" role="status"></div></section>
-<div class="stats"><div class="stat"><span>Toegewezen speelsters</span><b id="playerCount">—</b></div><div class="stat"><span>Jouw rol</span><b id="coachRole" style="font-size:20px">—</b></div><div class="stat"><span>Ingevulde evaluaties</span><b id="completedEvalCount">—</b></div><div class="stat"><span>Speelsters zonder evaluatie</span><b id="missingEvalCount">—</b></div></div><div id="adminTools" class="hidden" style="margin:18px 0"><button id="manageAssignmentsBtn" class="primary" type="button">Adminpanel openen</button></div>
+<div class="stats"><div class="stat"><span>Toegewezen speelsters</span><b id="playerCount">—</b></div><div class="stat"><span>Jouw rol</span><b id="coachRole" style="font-size:20px">—</b></div><div class="stat"><span>Ingevulde evaluaties</span><b id="completedEvalCount">—</b></div><div class="stat"><span>Speelsters zonder evaluatie</span><b id="missingEvalCount">—</b></div></div><div class="actions" style="margin:0 0 16px"><button id="openCoachComparisonBtn" class="secondary" type="button">Mijn speelsters vergelijken</button></div><section id="coachComparisonPanel" class="admin-box hidden" style="margin:0 0 22px"><div class="topline"><div><h2 style="margin:0">Mijn speelsters vergelijken</h2><p class="small-muted">Vergelijk per evaluatieperiode de gemiddelde scores op 10.</p></div><button id="closeCoachComparisonBtn" class="secondary" type="button">Sluiten</button></div><label for="coachComparisonPeriod">EVALUATIEPERIODE</label><select id="coachComparisonPeriod" style="width:100%;max-width:260px;padding:12px;border:1px solid var(--line);border-radius:9px;font-size:15px"><option value="2026-12">December 2026</option><option value="2027-06">Juni 2027</option></select><div id="coachComparisonNotice" class="notice hidden"></div><div id="coachComparisonContent" style="overflow-x:auto;margin-top:14px"></div></section><div id="adminTools" class="hidden" style="margin:18px 0"><button id="manageAssignmentsBtn" class="primary" type="button">Adminpanel openen</button></div>
 <div id="manageAssignmentsPanel" class="eval-wrap hidden">
  <div class="topline"><div><h2>Adminpanel SKE Girls</h2><p>Beheer coaches, speelsters, koppelingen en evaluaties.</p></div><button id="closeAssignments" class="secondary" type="button">Sluiten</button></div>
  <div class="admin-tab-nav" role="tablist" aria-label="Adminonderdelen">
@@ -258,6 +258,7 @@ async function showDashboard(session){
   const loadVersion=++dashboardLoadVersion;
   // Elke nieuwe login start op het speelstersoverzicht, nooit met een formulier van de vorige sessie.
   $("evaluationPanel").classList.add("hidden");
+  $("coachComparisonPanel").classList.add("hidden");
   activePlayer=null;
   editingEvaluationId=null;
   $("invitePasswordPanel").classList.add("hidden");
@@ -849,6 +850,56 @@ async function loadTeamOverview(){
   host.innerHTML=html;
  }catch(error){host.innerHTML='<div class="notice error">Teamoverzicht kon niet worden geladen: '+escapeHtml(error.message)+'</div>';}
 }
+async function loadCoachComparison(){
+ const host=$("coachComparisonContent");
+ const notice=$("coachComparisonNotice");
+ host.innerHTML='<p>Vergelijking laden…</p>';
+ notice.classList.add("hidden");
+ try{
+  if(!activeCoach||!activeCoachUserId)throw new Error("Meld opnieuw aan om de vergelijking te bekijken.");
+  const period=$("coachComparisonPeriod").value;
+  let playerQuery=client.from("players").select("id,name").order("name");
+  if(activeCoach.role!=="admin"){
+   const {data:links,error:linkError}=await client.from("coach_players").select("player_id").eq("coach_user_id",activeCoachUserId);
+   if(linkError)throw linkError;
+   const ids=[...new Set((links||[]).map(x=>x.player_id))];
+   if(!ids.length){host.innerHTML='<p>Er zijn nog geen speelsters aan jou toegewezen.</p>';return;}
+   playerQuery=playerQuery.in("id",ids);
+  }
+  const {data:players,error:playerError}=await playerQuery;
+  if(playerError)throw playerError;
+  if(!players?.length){host.innerHTML='<p>Er zijn geen speelsters beschikbaar.</p>';return;}
+  const ids=players.map(p=>p.id);
+  const {data:rows,error:evalError}=await client.from("evaluations")
+   .select("player_id,Month,month,scores,score_total")
+   .in("player_id",ids).eq("Month",period);
+  if(evalError)throw evalError;
+  const byPlayer=new Map((rows||[]).map(row=>[row.player_id,row]));
+  const groups=["Wedstrijd","Techniek","Mentaal"];
+  let html='<table style="width:100%;min-width:560px;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden"><thead><tr style="background:#edf3fa;color:var(--blue)"><th style="text-align:left;padding:12px">Speelster</th>'+groups.map(g=>'<th style="text-align:center;padding:12px">'+g+'</th>').join("")+'</tr></thead><tbody>';
+  players.forEach(player=>{
+   const row=byPlayer.get(player.id);
+   html+='<tr><td style="padding:11px 12px;border-top:1px solid var(--line);font-weight:700">'+escapeHtml(player.name)+'</td>';
+   groups.forEach(group=>{
+    let cell='<span style="color:#9aa7b7">—</span>';
+    if(row?.scores?.[group]){
+     const values=CRITERIA[group].map(item=>row.scores[group][item]).filter(value=>value!==undefined&&value!==null&&value!=="").map(Number).filter(value=>Number.isFinite(value));
+     if(values.length){
+      const average=values.reduce((sum,value)=>sum+value,0)/values.length;
+      cell='<strong style="color:'+(average>=8?'#16836f':average>=6?'#17477e':'#a66c00')+'">'+average.toLocaleString("nl-BE",{minimumFractionDigits:1,maximumFractionDigits:1})+'</strong><span style="color:#8795a7"> / 10</span>';
+     }
+    }
+    html+='<td style="text-align:center;padding:11px 12px;border-top:1px solid var(--line)">'+cell+'</td>';
+   });
+   html+='</tr>';
+  });
+  html+='</tbody></table><p class="small-muted" style="margin-top:9px">Een streepje betekent dat er voor deze periode nog geen evaluatie is ingevuld. De cijfers zijn gemiddelden van de criteria binnen elk onderdeel.</p>';
+  host.innerHTML=html;
+ }catch(error){
+  host.innerHTML="";
+  message("coachComparisonNotice","Vergelijking kon niet worden geladen: "+error.message,true);
+ }
+}
 function renderEvolutionChart(rows){
  const groups=Object.keys(CRITERIA);
  const colors=["#123b70","#e0aa17","#269b83"];
@@ -1371,6 +1422,9 @@ $("managePlayersBtn").addEventListener("click",async()=>{
 });
 $("manageAssignmentsBtn").addEventListener("click",openAdminManagement);
 $("teamOverviewBtn").addEventListener("click",async()=>{switchAdminTab("team");await loadTeamOverview();});
+$("openCoachComparisonBtn").addEventListener("click",async()=>{$("coachComparisonPanel").classList.remove("hidden");await loadCoachComparison();});
+$("closeCoachComparisonBtn").addEventListener("click",()=>$ ("coachComparisonPanel").classList.add("hidden"));
+$("coachComparisonPeriod").addEventListener("change",loadCoachComparison);
 $("closeTeamOverview").addEventListener("click",()=>switchAdminTab("coaches"));
 $("adminCoachesTabBtn").addEventListener("click",()=>switchAdminTab("coaches"));
 $("adminAssignmentsTabBtn").addEventListener("click",()=>switchAdminTab("assignments"));

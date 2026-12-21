@@ -762,7 +762,7 @@ async function renderEvaluation(player){
  items.forEach((item,i)=>{const id='s'+Object.keys(CRITERIA).indexOf(group)+'_'+i;html+='<div class="criterion"><label for="'+id+'">'+escapeHtml(item)+'</label><div class="scoreline"><input id="'+id+'" class="score-input" type="number" min="0" max="10" step="0.5" value="" required data-group="'+group+'" data-criterion="'+escapeHtml(item)+'"><span class="stars" id="stars-'+id+'" role="group" aria-label="Geef score voor '+escapeHtml(item)+'">'+Array.from({length:10},(_,n)=>'<button type="button" class="star-btn" data-score="'+(n+1)+'" aria-label="'+(n+1)+' punten">★</button>').join("")+'</span></div></div>'});
  html+='</div></section>'});
  html+='<div class="totals" id="evalTotals">Totaal: 0 / 430 · 0%</div>';
- html+='<div class="eval-text"><label for="evalConclusion">CONCLUSIE</label><textarea id="evalConclusion" required placeholder="Conclusie…"></textarea></div><div class="eval-text"><label for="evalAttention">AANDACHTSPUNTEN</label><textarea id="evalAttention" required placeholder="Werkpunten voor de komende periode…"></textarea></div>';
+ html+='<div class="eval-text"><label for="evalAttendance">AANWEZIGHEDEN OP TRAINING EN WEDSTRIJDEN</label><textarea id="evalAttendance" placeholder="Noteer hier de aanwezigheden op trainingen en wedstrijden…"></textarea></div><div class="eval-text"><label for="evalConclusion">CONCLUSIE</label><textarea id="evalConclusion" required placeholder="Conclusie…"></textarea></div><div class="eval-text"><label for="evalAttention">AANDACHTSPUNTEN</label><textarea id="evalAttention" required placeholder="Werkpunten voor de komende periode…"></textarea></div>';
  html+='<div class="actions"><button type="button" class="primary" id="saveEval">Bewaar beoordeling</button></div><div id="saveNotice" class="notice hidden"></div>';
  panel.innerHTML=html;
  $("closeEval").addEventListener("click",()=>panel.classList.add("hidden"));
@@ -1105,7 +1105,7 @@ function printEvaluation(row,player){
  '<div class="meta"><div><b>Speelster</b><br>'+esc(player.name)+'</div><div><b>Evaluatieperiode</b><br>'+esc(periodLabel(row.Month||row.month||""))+'</div><div><b>Trainer</b><br>'+esc(row.coach_name||"")+'</div></div>'+
  '<div class="summary">TOTAALSCORE<br><strong>'+total.toLocaleString("nl-BE",{maximumFractionDigits:1})+' / 430</strong> · '+(Number(row.score_percent)||0).toLocaleString("nl-BE",{maximumFractionDigits:1})+'%</div>'+
  sections+
- '<h2>Conclusie</h2><div class="notes">'+esc(row.conclusion||"—")+'</div><h2>Aandachtspunten</h2><div class="notes">'+esc(row.attention_points||"—")+'</div>'+
+ '<h2>Aanwezigheden op training en wedstrijden</h2><div class="notes">'+esc(row.overall||"Niet ingevuld.")+'</div><h2>Conclusie</h2><div class="notes">'+esc(row.conclusion||"—")+'</div><h2>Aandachtspunten</h2><div class="notes">'+esc(row.attention_points||"—")+'</div>'+
  '<div class="footer">SKE GIRLS · Vertrouwelijk evaluatierapport · '+esc(player.name)+'</div><script>window.onload=()=>window.print();<\/script></body></html>';
  const win=window.open("","_blank");
  if(!win){alert("Sta pop-ups toe voor deze website om het PDF-rapport af te drukken.");return}
@@ -1142,7 +1142,7 @@ async function printMyEvaluations(){
    return '<article class="report"><header><h1>SKE GIRLS · SPEELSTEREVALUATIE</h1><p>SK Eernegem · Persoonlijk trainersrapport</p></header>'+
     '<div class="meta"><div><b>Speelster</b><br>'+esc(player.name)+'</div><div><b>Periode</b><br>'+esc(periodLabel(row.Month||row.month||""))+'</div><div><b>Trainer</b><br>'+esc(activeCoach.display_name||"")+'</div></div>'+
     '<div class="summary"><b>TOTAALSCORE: '+total.toLocaleString("nl-BE",{maximumFractionDigits:1})+' / 430 · '+(Number(row.score_percent)||0).toLocaleString("nl-BE",{maximumFractionDigits:1})+'%</b></div>'+
-    groups+'<h3>Conclusie</h3><p class="notes">'+esc(row.conclusion||"—")+'</p><h3>Aandachtspunten</h3><p class="notes">'+esc(row.attention_points||"—")+'</p></article>';
+    groups+'<h3>Aanwezigheden op training en wedstrijden</h3><p class="notes">'+esc(row.overall||"Niet ingevuld.")+'</p><h3>Conclusie</h3><p class="notes">'+esc(row.conclusion||"—")+'</p><h3>Aandachtspunten</h3><p class="notes">'+esc(row.attention_points||"—")+'</p></article>';
   }).join("");
   const win=window.open("","_blank");if(!win)throw new Error("Sta pop-ups toe voor deze website om het PDF-rapport te maken.");
   win.document.open();win.document.write('<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>SKE Girls — mijn evaluaties</title><style>@page{size:A4;margin:14mm}*{box-sizing:border-box}body{font:11px Arial,sans-serif;color:#17243a;margin:0}.report{page-break-after:always;break-after:page}.report:last-child{page-break-after:auto}header{background:#123b70;color:white;padding:14px 18px;border-bottom:5px solid #f6c945}header h1{font-size:19px;margin:0}header p{color:#e6edf7;margin:4px 0 0}.meta{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px 0}.meta div,.summary{background:#f1f5fa;padding:8px;border-radius:5px}h3{font-size:13px;color:#123b70;border-bottom:2px solid #f6c945;padding-bottom:4px;margin:12px 0 6px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:4px 6px;border-bottom:1px solid #dce4ee}th{background:#f1f5fa}.score{text-align:right;width:80px}.summary{margin:12px 0;font-size:13px}.notes{white-space:pre-wrap;margin:5px 0 10px}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}header{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body>'+reports+'<script>window.onload=()=>window.print();<\\/script></body></html>');
@@ -1182,7 +1182,7 @@ async function printAllEvaluations(){
    return '<article class="report"><header><h1>SKE GIRLS · SPEELSTEREVALUATIE</h1><p>SK Eernegem · Trainersrapport</p></header>'+
     '<div class="meta"><div><b>Speelster</b><br>'+esc(player.name)+'</div><div><b>Periode</b><br>'+esc(periodLabel(row.Month||row.month||""))+'</div><div><b>Trainer(s) die bewaard hebben</b><br>'+esc(names.join(", ")||"Niet geregistreerd")+'</div></div>'+
     '<div class="summary"><b>TOTAALSCORE: '+total.toLocaleString("nl-BE",{maximumFractionDigits:1})+' / 430 · '+(Number(row.score_percent)||0).toLocaleString("nl-BE",{maximumFractionDigits:1})+'%</b></div>'+
-    groups+'<h3>Conclusie</h3><p class="notes">'+esc(row.conclusion||"—")+'</p><h3>Aandachtspunten</h3><p class="notes">'+esc(row.attention_points||"—")+'</p></article>';
+    groups+'<h3>Aanwezigheden op training en wedstrijden</h3><p class="notes">'+esc(row.overall||"Niet ingevuld.")+'</p><h3>Conclusie</h3><p class="notes">'+esc(row.conclusion||"—")+'</p><h3>Aandachtspunten</h3><p class="notes">'+esc(row.attention_points||"—")+'</p></article>';
   }).join("");
   const win=window.open("","_blank");if(!win)throw new Error("Sta pop-ups toe voor deze website om het PDF-rapport te maken.");
   win.document.open();win.document.write('<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>SKE Girls — alle beoordelingen</title><style>@page{size:A4;margin:14mm}*{box-sizing:border-box}body{font:11px Arial,sans-serif;color:#17243a;margin:0}.report{page-break-after:always;break-after:page}.report:last-child{page-break-after:auto}header{background:#123b70;color:white;padding:14px 18px;border-bottom:5px solid #f6c945}header h1{font-size:19px;margin:0}header p{color:#e6edf7;margin:4px 0 0}.meta{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px 0}.meta div,.summary{background:#f1f5fa;padding:8px;border-radius:5px}h3{font-size:13px;color:#123b70;border-bottom:2px solid #f6c945;padding-bottom:4px;margin:12px 0 6px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:4px 6px;border-bottom:1px solid #dce4ee}th{background:#f1f5fa}.score{text-align:right;width:80px}.summary{margin:12px 0;font-size:13px}.notes{white-space:pre-wrap;margin:5px 0 10px}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}header{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body>'+reports+'<script>window.onload=()=>window.print();<\/script></body></html>');
@@ -1213,6 +1213,7 @@ function loadEvaluationIntoForm(row){
  });
  const month=row.Month||row.month||"";
  if(month)$("evalMonth").value=String(month).slice(0,7);
+ $("evalAttendance").value=row.overall||"";
  $("evalConclusion").value=row.conclusion||"";
  $("evalAttention").value=row.attention_points||"";
  updateTotals();
@@ -1258,7 +1259,7 @@ async function saveEvaluation(){
   const scores=collectScores();let total=0;Object.values(scores).forEach(group=>Object.values(group).forEach(v=>total+=v));
   const month=$("evalMonth").value;
   if(!["2026-12","2027-06"].includes(month))throw new Error("Kies als evaluatieperiode december 2026 of juni 2027.");
-  const payload={player_id:activePlayer.id,coach_user_id:activeCoachUserId,coach_name:activeCoach.display_name,"Month":month,scores,score_total:total,score_percent:Number((total/430*100).toFixed(2)),overall:"",conclusion:$("evalConclusion").value,attention_points:$("evalAttention").value};
+  const payload={player_id:activePlayer.id,coach_user_id:activeCoachUserId,coach_name:activeCoach.display_name,"Month":month,scores,score_total:total,score_percent:Number((total/430*100).toFixed(2)),overall:$("evalAttendance").value,conclusion:$("evalConclusion").value,attention_points:$("evalAttention").value};
 
   // Zoek altijd eerst de gedeelde evaluatie op, ook wanneer het formulier al geopend was.
   const {data:existing,error:lookupError}=await client.from("evaluations")

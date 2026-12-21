@@ -1208,8 +1208,8 @@ function updateAttendancePercent(){
 function attendanceReport(raw){
  const a=parseAttendance(raw);
  const line=(label,p,t)=>label+": "+(p===null||t===null||p===""||t===""||Number(t)===0||Number(p)>Number(t)?"Niet ingevuld":p+" op "+t+" ("+attendancePercent(p,t)+")");
- let result=line("Trainingen",a.trainingPresent,a.trainingTotal)+"\\n"+line("Wedstrijden",a.matchPresent,a.matchTotal);
- if(a.legacy)result+="\\nOude gecombineerde registratie: "+a.legacy.present+" op "+a.legacy.total+" ("+attendancePercent(a.legacy.present,a.legacy.total)+")";
+ let result=line("Trainingen",a.trainingPresent,a.trainingTotal)+"\n"+line("Wedstrijden",a.matchPresent,a.matchTotal);
+ if(a.legacy)result+="\nOude gecombineerde registratie: "+a.legacy.present+" op "+a.legacy.total+" ("+attendancePercent(a.legacy.present,a.legacy.total)+")";
  return result;
 }
 function periodLabel(value){const v=String(value||"").slice(0,7);return v.endsWith("-12")?"December "+v.slice(0,4):v.endsWith("-06")?"Juni "+v.slice(0,4):v}

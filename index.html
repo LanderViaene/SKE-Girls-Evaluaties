@@ -260,7 +260,7 @@ function saveEvaluationView(playerId,period){
 function clearEvaluationView(){
  try{if(activeCoachUserId)localStorage.removeItem(evaluationViewKey(activeCoachUserId));}catch(error){}
 }
-function showDashboard(session){
+async function showDashboard(session){
   if(!session){showLogin();return}
   const loadVersion=++dashboardLoadVersion;
   // Elke nieuwe login start op het speelstersoverzicht, nooit met een formulier van de vorige sessie.

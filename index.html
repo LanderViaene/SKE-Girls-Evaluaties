@@ -253,7 +253,7 @@ function showInvitePassword(){
   $("invitePasswordNotice").classList.add("hidden");
 }
 
-async function evaluationViewKey(coachId){return "ske-evaluation-view:"+String(coachId||"");}
+function evaluationViewKey(coachId){return "ske-evaluation-view:"+String(coachId||"");}
 function saveEvaluationView(playerId,period){
  try{if(activeCoachUserId&&playerId)localStorage.setItem(evaluationViewKey(activeCoachUserId),JSON.stringify({playerId,period:period||"2026-12"}));}catch(error){}
 }
@@ -1455,14 +1455,18 @@ $("forgotPasswordBtn").addEventListener("click",async()=>{
 });
 $("loginForm").addEventListener("submit",async e=>{
   e.preventDefault();
-  $("loginBtn").disabled=true;$("loginBtn").textContent="Bezig met aanmelden…";
+  const btn=$("loginBtn");
+  btn.disabled=true;btn.textContent="Bezig met aanmelden…";
   $("loginNotice").classList.add("hidden");
-  if(!client){message("loginNotice","De verbinding met de databank is nog niet klaar. Vernieuw de pagina.",true)}
-  else{
+  try{
+    if(!client)throw new Error("De verbinding met de databank is nog niet klaar. Vernieuw de pagina.");
     const {error}=await client.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
-    if(error)message("loginNotice","Aanmelden mislukt: "+error.message,true);
+    if(error)throw error;
+  }catch(error){
+    message("loginNotice","Aanmelden mislukt: "+(error?.message||String(error)),true);
+  }finally{
+    btn.disabled=false;btn.textContent="Inloggen";
   }
-  $("loginBtn").disabled=false;$("loginBtn").textContent="Inloggen";
 });
 $("changePasswordToggle").addEventListener("click",()=>{
   $("changePasswordPanel").classList.toggle("hidden");

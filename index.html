@@ -763,7 +763,7 @@ async function renderEvaluation(player){
  html+='</div></section>'});
  html+='<div class="totals" id="evalTotals">Totaal: 0 / 430 · 0%</div>';
  html+='<div class="eval-text"><label>AANWEZIGHEDEN</label><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px"><div style="border:1px solid var(--border);border-radius:10px;padding:12px"><b>TRAININGEN</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><div><label for="evalTrainingPresent">Aanwezig</label><input id="evalTrainingPresent" type="number" min="0" step="1" inputmode="numeric" placeholder="Bijv. 15"></div><div><label for="evalTrainingTotal">Totaal</label><input id="evalTrainingTotal" type="number" min="0" step="1" inputmode="numeric" placeholder="Bijv. 36"></div></div><div style="margin-top:8px">Percentage: <b id="evalTrainingPercent">—</b></div></div><div style="border:1px solid var(--border);border-radius:10px;padding:12px"><b>WEDSTRIJDEN</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><div><label for="evalMatchPresent">Aanwezig</label><input id="evalMatchPresent" type="number" min="0" step="1" inputmode="numeric" placeholder="Bijv. 12"></div><div><label for="evalMatchTotal">Totaal</label><input id="evalMatchTotal" type="number" min="0" step="1" inputmode="numeric" placeholder="Bijv. 18"></div></div><div style="margin-top:8px">Percentage: <b id="evalMatchPercent">—</b></div></div></div><p class="small-muted">Vul voor trainingen en wedstrijden afzonderlijk het aantal aanwezigheden en het totaal in. Beide percentages worden automatisch berekend.</p></div><div class="eval-text"><label for="evalConclusion">CONCLUSIE</label><textarea id="evalConclusion" required placeholder="Conclusie…"></textarea></div><div class="eval-text"><label for="evalAttention">AANDACHTSPUNTEN</label><textarea id="evalAttention" required placeholder="Werkpunten voor de komende periode…"></textarea></div>';
- html+='<div class="actions"><button type="button" class="primary" id="saveEval">Bewaar beoordeling</button></div><div id="saveNotice" class="notice hidden"></div>';
+ html+='<div class="actions"><button type="button" class="primary" id="saveEval">Bewaar beoordeling</button></div><div id="draftNotice" class="small-muted" role="status">Je invoer wordt automatisch tussentijds bewaard op dit toestel.</div><div id="saveNotice" class="notice hidden"></div>';
  panel.innerHTML=html;
  $("closeEval").addEventListener("click",()=>panel.classList.add("hidden"));
  const allowedPeriods=["2026-12","2027-06"];
@@ -781,8 +781,12 @@ async function renderEvaluation(player){
   input.value=Number(star.getAttribute("data-score"));
   input.dispatchEvent(new Event("input",{bubbles:true}));
  });
- $("evalTrainingPresent").addEventListener("input",updateAttendancePercent);$("evalTrainingTotal").addEventListener("input",updateAttendancePercent);$("evalMatchPresent").addEventListener("input",updateAttendancePercent);$("evalMatchTotal").addEventListener("input",updateAttendancePercent);$("saveEval").addEventListener("click",saveEvaluation);updateTotals();
+ $("evalTrainingPresent").addEventListener("input",updateAttendancePercent);$("evalTrainingTotal").addEventListener("input",updateAttendancePercent);$("evalMatchPresent").addEventListener("input",updateAttendancePercent);$("evalMatchTotal").addEventListener("input",updateAttendancePercent);$("saveEval").addEventListener("click",saveEvaluation);
+ panel.addEventListener("input",event=>{if(event.target.id!=="evalMonth")saveEvaluationDraft()});
+ panel.addEventListener("change",event=>{if(event.target.id!=="evalMonth")saveEvaluationDraft()});
+ updateTotals();
  await loadEvaluationHistory(player);
+ restoreEvaluationDraft();
 }
 function categoryAverages(row){
  const scores=row?.scores||{};
@@ -1213,12 +1217,46 @@ function attendanceReport(raw){
  return result;
 }
 function periodLabel(value){const v=String(value||"").slice(0,7);return v.endsWith("-12")?"December "+v.slice(0,4):v.endsWith("-06")?"Juni "+v.slice(0,4):v}
+function evaluationDraftKey(playerId,period){
+ return "ske-evaluation-draft:"+String(activeCoachUserId||"")+":"+String(playerId||"")+":"+String(period||"");
+}
+function saveEvaluationDraft(){
+ if(!activePlayer||!activeCoachUserId)return;
+ const period=$("evalMonth")?.value;if(!period)return;
+ const scores={};
+ document.querySelectorAll(".score-input").forEach(input=>{if(!scores[input.dataset.group])scores[input.dataset.group]={};scores[input.dataset.group][input.dataset.criterion]=input.value});
+ const draft={scores,trainingPresent:$("evalTrainingPresent").value,trainingTotal:$("evalTrainingTotal").value,matchPresent:$("evalMatchPresent").value,matchTotal:$("evalMatchTotal").value,conclusion:$("evalConclusion").value,attention:$("evalAttention").value,updatedAt:new Date().toISOString()};
+ try{
+  localStorage.setItem(evaluationDraftKey(activePlayer.id,period),JSON.stringify(draft));
+  const notice=$("draftNotice");if(notice)notice.textContent="Concept automatisch bewaard op dit toestel · "+new Date().toLocaleTimeString("nl-BE",{hour:"2-digit",minute:"2-digit"});
+ }catch(error){const notice=$("draftNotice");if(notice)notice.textContent="Automatisch bewaren is niet beschikbaar in deze browser.";}
+}
+function restoreEvaluationDraft(){
+ if(!activePlayer||!activeCoachUserId)return false;
+ const period=$("evalMonth")?.value;if(!period)return false;
+ try{
+  const raw=localStorage.getItem(evaluationDraftKey(activePlayer.id,period));if(!raw)return false;
+  const draft=JSON.parse(raw);if(!draft||typeof draft!=="object")return false;
+  document.querySelectorAll(".score-input").forEach(input=>{const value=draft.scores?.[input.dataset.group]?.[input.dataset.criterion];input.value=value??"";updateStars(input)});
+  $("evalTrainingPresent").value=draft.trainingPresent??"";$("evalTrainingTotal").value=draft.trainingTotal??"";$("evalMatchPresent").value=draft.matchPresent??"";$("evalMatchTotal").value=draft.matchTotal??"";
+  $("evalConclusion").value=draft.conclusion??"";$("evalAttention").value=draft.attention??"";
+  updateAttendancePercent();updateTotals();
+  editingEvaluationId=evaluationRows.find(row=>row.player_id===activePlayer.id&&String(row.Month||row.month||"").slice(0,7)===period)?.id||null;
+  $("saveEval").textContent=editingEvaluationId?"Wijzigingen bewaren":"Bewaar beoordeling";
+  const notice=$("draftNotice");if(notice)notice.textContent="Je niet-definitief bewaarde invoer is hersteld · laatst aangepast "+new Date(draft.updatedAt||Date.now()).toLocaleString("nl-BE");
+  return true;
+ }catch(error){console.warn("Concept kon niet worden hersteld:",error);return false;}
+}
+function clearEvaluationDraft(playerId,period){
+ try{localStorage.removeItem(evaluationDraftKey(playerId,period));}catch(error){}
+}
 function selectEvaluationPeriod(period){
  if(!period)return;
  const existing=evaluationRows.find(r=>String(r.Month||r.month||"").slice(0,7)===period);
  if(existing){loadEvaluationIntoForm(existing);message("saveNotice","Deze periode bestaat al. Alle toegewezen trainers kunnen dezelfde evaluatie aanpassen.");return}
  editingEvaluationId=null;
  document.querySelectorAll(".score-input").forEach(input=>{input.value="";updateStars(input)});
+ $("evalTrainingPresent").value="";$("evalTrainingTotal").value="";$("evalMatchPresent").value="";$("evalMatchTotal").value="";updateAttendancePercent();
  $("evalConclusion").value="";$("evalAttention").value="";
  $("saveEval").textContent="Bewaar beoordeling";$("evalTotals").textContent="Totaal: 0 / 430 · 0%";
  updateTotals();
@@ -1241,6 +1279,7 @@ function loadEvaluationIntoForm(row){
  editingEvaluationId=row.id;
  $("saveEval").textContent="Wijzigingen bewaren";
  message("saveNotice","Je bekijkt de gedeelde beoordeling. Alle toegewezen trainers kunnen deze beoordeling aanpassen.");
+ restoreEvaluationDraft();
 }
 function updateStars(input){
  const value=Math.max(0,Math.min(10,Number(input.value)||0));
@@ -1326,6 +1365,8 @@ async function saveEvaluation(){
    {onConflict:"evaluation_id,coach_user_id"}
   );
   if(contributorError)console.warn("Trainerregistratie kon niet worden opgeslagen:",contributorError.message);
+  clearEvaluationDraft(activePlayer.id,month);
+  const draftNotice=$("draftNotice");if(draftNotice)draftNotice.textContent="De evaluatie is definitief bewaard.";
   message("saveNotice",wasUpdate?"Wijzigingen aan de gedeelde beoordeling van "+activePlayer.name+" werden bewaard.":"Beoordeling van "+activePlayer.name+" werd bewaard.");
   btn.textContent="Bewaard";btn.disabled=false;
   await loadEvaluationHistory(activePlayer);

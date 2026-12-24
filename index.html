@@ -1261,6 +1261,7 @@ function selectEvaluationPeriod(period){
  $("saveEval").textContent="Bewaar beoordeling";$("evalTotals").textContent="Totaal: 0 / 430 · 0%";
  updateTotals();
  $("saveNotice").classList.add("hidden");
+ restoreEvaluationDraft();
 }
 function loadEvaluationIntoForm(row){
  const scores=row.scores||{};

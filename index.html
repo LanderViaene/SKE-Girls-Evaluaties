@@ -253,7 +253,14 @@ function showInvitePassword(){
   $("invitePasswordNotice").classList.add("hidden");
 }
 
-async function showDashboard(session){
+async function evaluationViewKey(coachId){return "ske-evaluation-view:"+String(coachId||"");}
+function saveEvaluationView(playerId,period){
+ try{if(activeCoachUserId&&playerId)localStorage.setItem(evaluationViewKey(activeCoachUserId),JSON.stringify({playerId,period:period||"2026-12"}));}catch(error){}
+}
+function clearEvaluationView(){
+ try{if(activeCoachUserId)localStorage.removeItem(evaluationViewKey(activeCoachUserId));}catch(error){}
+}
+function showDashboard(session){
   if(!session){showLogin();return}
   const loadVersion=++dashboardLoadVersion;
   // Elke nieuwe login start op het speelstersoverzicht, nooit met een formulier van de vorige sessie.
@@ -338,6 +345,12 @@ async function showDashboard(session){
     statusPeriod.value="2026-12";
     statusPeriod.onchange=()=>renderPlayerList($("playerSearch").value);
     renderPlayerList();
+    // Heropen na een browser-herlaadbeurt automatisch de laatst geopende speelster.
+    try{
+      const savedView=JSON.parse(localStorage.getItem(evaluationViewKey(activeCoachUserId))||"null");
+      const savedPlayer=availablePlayers.find(p=>p.id===savedView?.playerId);
+      if(savedPlayer)renderEvaluation(savedPlayer,savedView?.period);
+    }catch(error){console.warn("Laatste evaluatie kon niet automatisch worden heropend:",error);}
     if(!availablePlayers.length){$("playerInfo").textContent="Er zijn nog geen speelsters beschikbaar voor dit account.";$("completedEvalCount").textContent="0";$("missingEvalCount").textContent="0";}
   }catch(e){if(loadVersion!==dashboardLoadVersion)return;message("appNotice",e.message,true);$("playerInfo").textContent="Controleer de toegangsrechten (RLS) in Supabase indien nodig."}
 }
@@ -753,8 +766,8 @@ async function importPlayers(){
  finally{btn.disabled=importedPlayerRows.length===0;btn.textContent="Importeer speelsters";}
 }
 
-async function renderEvaluation(player){
- activePlayer=player; editingEvaluationId=null; const panel=$("evaluationPanel");panel.classList.remove("hidden");
+async function renderEvaluation(player,restorePeriod){
+ activePlayer=player; editingEvaluationId=null; saveEvaluationView(player.id,restorePeriod||"2026-12"); const panel=$("evaluationPanel");panel.classList.remove("hidden");
  let html='<div class="topline"><div><div class="eyebrow">DECEMBER- OF JUNIEVALUATIE</div><h2>'+escapeHtml(player.name)+'</h2></div><button type="button" class="secondary" id="closeEval">Sluiten</button></div>';
  html+='<div id="historyBox" class="eval-text"><h3>Eerdere beoordelingen</h3><p>Opgeslagen beoordelingen worden geladen…</p></div>';
  html+='<div class="eval-meta"><div><label>EVALUATIEPERIODE</label><select id="evalMonth" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;font-size:16px"><option value="">Kies een periode</option></select></div></div>';
@@ -765,11 +778,13 @@ async function renderEvaluation(player){
  html+='<div class="eval-text"><label>AANWEZIGHEDEN</label><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px"><div style="border:1px solid var(--border);border-radius:10px;padding:12px"><b>TRAININGEN</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><div><label for="evalTrainingPresent">Aanwezig</label><input id="evalTrainingPresent" type="number" min="0" step="1" inputmode="numeric" placeholder="Bijv. 15"></div><div><label for="evalTrainingTotal">Totaal</label><input id="evalTrainingTotal" type="number" min="0" step="1" inputmode="numeric" placeholder="Bijv. 36"></div></div><div style="margin-top:8px">Percentage: <b id="evalTrainingPercent">—</b></div></div><div style="border:1px solid var(--border);border-radius:10px;padding:12px"><b>WEDSTRIJDEN</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><div><label for="evalMatchPresent">Aanwezig</label><input id="evalMatchPresent" type="number" min="0" step="1" inputmode="numeric" placeholder="Bijv. 12"></div><div><label for="evalMatchTotal">Totaal</label><input id="evalMatchTotal" type="number" min="0" step="1" inputmode="numeric" placeholder="Bijv. 18"></div></div><div style="margin-top:8px">Percentage: <b id="evalMatchPercent">—</b></div></div></div><p class="small-muted">Vul voor trainingen en wedstrijden afzonderlijk het aantal aanwezigheden en het totaal in. Beide percentages worden automatisch berekend.</p></div><div class="eval-text"><label for="evalConclusion">CONCLUSIE</label><textarea id="evalConclusion" required placeholder="Conclusie…"></textarea></div><div class="eval-text"><label for="evalAttention">AANDACHTSPUNTEN</label><textarea id="evalAttention" required placeholder="Werkpunten voor de komende periode…"></textarea></div>';
  html+='<div class="actions"><button type="button" class="primary" id="saveEval">Bewaar beoordeling</button></div><div id="draftNotice" class="small-muted" role="status">Je invoer wordt automatisch tussentijds bewaard op dit toestel.</div><div id="saveNotice" class="notice hidden"></div>';
  panel.innerHTML=html;
- $("closeEval").addEventListener("click",()=>panel.classList.add("hidden"));
+ $("closeEval").addEventListener("click",()=>{panel.classList.add("hidden");clearEvaluationView();});
  const allowedPeriods=["2026-12","2027-06"];
  allowedPeriods.forEach(period=>{const o=document.createElement("option");o.value=period;o.textContent=periodLabel(period);$("evalMonth").appendChild(o)});
- $("evalMonth").value="2026-12";
- $("evalMonth").addEventListener("change",()=>selectEvaluationPeriod($("evalMonth").value));
+ const rememberedPeriod=restorePeriod||"2026-12";
+ $("evalMonth").value=allowedPeriods.includes(rememberedPeriod)?rememberedPeriod:"2026-12";
+ saveEvaluationView(player.id,$("evalMonth").value);
+ $("evalMonth").addEventListener("change",()=>{saveEvaluationView(player.id,$("evalMonth").value);selectEvaluationPeriod($("evalMonth").value)});
  panel.querySelectorAll(".score-input").forEach(input=>input.addEventListener("input",()=>{updateStars(input);updateTotals()}));
  panel.addEventListener("click",event=>{
   const star=event.target.closest(".star-btn");

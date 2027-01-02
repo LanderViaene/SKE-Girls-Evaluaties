@@ -874,9 +874,25 @@ async function loadTeamOverview(){
 let coachComparisonSortKey="name";
 let coachComparisonSortDirection=1;
 function sortCoachComparison(key){
+ const host=$("coachComparisonContent");
+ const table=host.querySelector("tbody");
+ if(!table)return;
  if(coachComparisonSortKey===key)coachComparisonSortDirection*=-1;
  else{coachComparisonSortKey=key;coachComparisonSortDirection=key==="name"?1:-1;}
- loadCoachComparison();
+ const rows=[...table.querySelectorAll("tr")];
+ rows.sort((a,b)=>{
+  const av=a.dataset["sort"+key.charAt(0).toUpperCase()+key.slice(1)]||"";
+  const bv=b.dataset["sort"+key.charAt(0).toUpperCase()+key.slice(1)]||"";
+  if(!av&&!bv)return a.dataset.sortName.localeCompare(b.dataset.sortName,"nl");
+  if(!av)return 1;if(!bv)return -1;
+  const cmp=key==="name"?av.localeCompare(bv,"nl"):Number(av)-Number(bv);
+  return cmp*coachComparisonSortDirection;
+ });
+ rows.forEach(row=>table.appendChild(row));
+ host.querySelectorAll("button[data-sort-key]").forEach(button=>{
+  const active=button.dataset.sortKey===key;
+  button.textContent=button.dataset.sortLabel+" "+(active?(coachComparisonSortDirection===1?"↑":"↓"):"↕");
+ });
 }
 async function loadCoachComparison(){
  const host=$("coachComparisonContent");
@@ -932,7 +948,7 @@ async function loadCoachComparison(){
   const sortButton=(key,label,sub="")=>{
    const active=coachComparisonSortKey===key;
    const arrow=active?(coachComparisonSortDirection===1?"↑":"↓"):"↕";
-   return '<button type="button" data-sort-key="'+key+'" style="border:0;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0;text-align:inherit">'+label+' '+arrow+(sub?'<br><small style="font-weight:400">'+sub+'</small>':"")+'</button>';
+   return '<button type="button" data-sort-key="'+key+'" data-sort-label="'+label+'" style="border:0;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0;text-align:inherit">'+label+' '+arrow+(sub?'<br><small style="font-weight:400">'+sub+'</small>':"")+'</button>';
   };
   const attendanceCell=(attendance,type)=>{
    const present=type==="training"?attendance.trainingPresent:attendance.matchPresent;
@@ -943,7 +959,7 @@ async function loadCoachComparison(){
   let html='<div style="overflow-x:auto"><table style="width:100%;min-width:850px;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden"><thead><tr style="background:#edf3fa;color:var(--blue)"><th style="text-align:left;padding:12px">'+sortButton("name","Speelster")+'</th><th style="text-align:center;padding:12px">'+sortButton("training","Trainingen","Aanwezig / totaal · %")+'</th><th style="text-align:center;padding:12px">'+sortButton("match","Wedstrijden","Aanwezig / totaal · %")+'</th>'+groups.map(g=>'<th style="text-align:center;padding:12px">'+sortButton(g,g)+'</th>').join("")+'</tr></thead><tbody>';
   metrics.forEach(item=>{
    const {player,attendance,scores}=item;
-   html+='<tr><td style="padding:11px 12px;border-top:1px solid var(--line);font-weight:700">'+escapeHtml(player.name)+'</td>';
+   html+='<tr data-sort-name="'+escapeHtml(String(player.name||"").toLocaleLowerCase("nl-BE"))+'" data-sort-training="'+(item.training??"")+'" data-sort-match="'+(item.match??"")+'" data-sort-Wedstrijd="'+(scores.Wedstrijd??"")+'" data-sort-Techniek="'+(scores.Techniek??"")+'" data-sort-Mentaal="'+(scores.Mentaal??"")+'"><td style="padding:11px 12px;border-top:1px solid var(--line);font-weight:700">'+escapeHtml(player.name)+'</td>';
    html+='<td style="text-align:center;padding:11px 12px;border-top:1px solid var(--line)">'+(attendance?attendanceCell(attendance,"training"):'<span style="color:#9aa7b7">—</span>')+'</td>';
    html+='<td style="text-align:center;padding:11px 12px;border-top:1px solid var(--line)">'+(attendance?attendanceCell(attendance,"match"):'<span style="color:#9aa7b7">—</span>')+'</td>';
    groups.forEach(group=>{

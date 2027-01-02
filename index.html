@@ -208,7 +208,7 @@ footer{text-align:center;color:#8a9bb0;font-size:11px;font-weight:700;letter-spa
   </section>
  </div>
 </div>
-</div><div class="workspace-grid"><aside class="player-sidebar"><div class="topline" style="margin-top:4px"><div><h2 style="margin:0">Speelsters</h2><p id="playerInfo">De lijst wordt geladen…</p></div></div><button id="exportMyEvaluationsBtn" class="secondary hidden" type="button" style="width:100%;margin-top:12px">Download mijn evaluaties (ZIP)</button><div class="player-search"><input id="playerSearch" type="search" placeholder="Zoek een speelster…" aria-label="Zoek een speelster"></div><label for="playerStatusPeriod" class="small-muted" style="display:block;margin:12px 0 5px">STATUS EVALUATIE</label><select id="playerStatusPeriod" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:9px"><option value="2026-12">December 2026</option><option value="2027-06">Juni 2027</option></select><div id="playerList" class="list"></div></aside><div id="evaluationPanel" class="eval-wrap hidden"></div></div>
+</div><div class="workspace-grid"><aside class="player-sidebar"><div class="topline" style="margin-top:4px"><div><h2 style="margin:0">Speelsters</h2><p id="playerInfo">De lijst wordt geladen…</p></div></div><button id="exportMyEvaluationsBtn" class="secondary hidden" type="button" style="width:100%;margin-top:12px">Mijn evaluatiefiches bekijken / afdrukken</button><div class="player-search"><input id="playerSearch" type="search" placeholder="Zoek een speelster…" aria-label="Zoek een speelster"></div><label for="playerStatusPeriod" class="small-muted" style="display:block;margin:12px 0 5px">STATUS EVALUATIE</label><select id="playerStatusPeriod" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:9px"><option value="2026-12">December 2026</option><option value="2027-06">Juni 2027</option></select><div id="playerList" class="list"></div></aside><div id="evaluationPanel" class="eval-wrap hidden"></div></div>
 <div id="appNotice" class="notice hidden"></div>
 </section>
 </main><footer>SKE GIRLS EERNEGEM · INTERN TRAINERSPLATFORM</footer>
@@ -1203,26 +1203,50 @@ async function downloadEvaluationZip(rows,players,zipFilename,successMessage,dow
 }
 
 async function printMyEvaluations(){
- const downloadWindow=window.open("about:blank","_blank");
- if(downloadWindow){downloadWindow.document.write("<p style='font:16px Arial;padding:24px'>Je ZIP-bestand wordt klaargemaakt. Dit venster start zo meteen de download.</p>");}
- const btn=$("exportMyEvaluationsBtn");btn.disabled=true;btn.textContent="ZIP-bestand samenstellen…";
+ const btn=$("exportMyEvaluationsBtn");
+ btn.disabled=true;btn.textContent="Evaluatiefiches laden…";
+ let printWindow=null;
  try{
-  if(!activeCoachUserId||!activeCoach||activeCoach.role==="admin")throw new Error("Deze ZIP-export is bedoeld voor gewone coaches.");
-  if(typeof window.JSZip==="undefined"||typeof window.html2pdf==="undefined")throw new Error("De PDF- of ZIP-module kon niet geladen worden. Vernieuw de pagina en probeer opnieuw.");
+  if(!activeCoachUserId||!activeCoach||activeCoach.role==="admin")throw new Error("Deze functie is bedoeld voor gewone coaches.");
+  // Open the window directly in the click flow so the browser does not block it.
+  printWindow=window.open("about:blank","_blank");
+  if(!printWindow)throw new Error("Sta pop-ups toe voor deze website om je evaluatiefiches te bekijken.");
+  printWindow.document.write("<p style='font:16px Arial;padding:24px'>Je evaluatiefiches worden geladen…</p>");
   const {data:links,error:linkError}=await client.from("coach_players").select("player_id").eq("coach_user_id",activeCoachUserId);
   if(linkError)throw linkError;
   const ids=[...new Set((links||[]).map(x=>x.player_id))];
   if(!ids.length)throw new Error("Er zijn geen speelsters aan jou toegewezen.");
   const [p,e]=await Promise.all([
    client.from("players").select("id,name").in("id",ids).order("name"),
-   client.from("evaluations").select("*").in("player_id",ids).order("evaluation_date",{ascending:true})
+   client.from("evaluations").select("*").in("player_id",ids)
   ]);
   if(p.error)throw p.error;if(e.error)throw e.error;
-  const rows=e.data||[];
+  const playerMap=new Map((p.data||[]).map(player=>[player.id,player]));
+  const rows=(e.data||[]).filter(row=>playerMap.has(row.player_id)).sort((a,b)=>{
+   const nameA=playerMap.get(a.player_id).name||"",nameB=playerMap.get(b.player_id).name||"";
+   if(nameA!==nameB)return nameA.localeCompare(nameB,"nl");
+   return String(a.evaluation_date||a.Month||a.month||"").localeCompare(String(b.evaluation_date||b.Month||b.month||""));
+  });
   if(!rows.length)throw new Error("Er zijn nog geen evaluaties voor jouw toegewezen speelsters.");
-  await downloadEvaluationZip(rows,p.data||[],"SKE_Girls_mijn_evaluaties.zip","{count} persoonlijke evaluatiefiches zitten in het ZIP-bestand.",downloadWindow);
- }catch(err){if(downloadWindow&&!downloadWindow.closed)downloadWindow.close();message("appNotice","ZIP-export mislukt: "+(err.message||String(err)),true);}
- finally{btn.disabled=false;btn.textContent="Download mijn evaluaties (ZIP)";}
+  const reports=[];
+  for(const row of rows){
+   const player=playerMap.get(row.player_id);
+   const reportDoc=new DOMParser().parseFromString(buildEvaluationPrintDocument(row,player),"text/html");
+   reports.push(reportDoc.body.innerHTML);
+  }
+  const firstRow=rows[0],firstPlayer=playerMap.get(firstRow.player_id);
+  const styleDoc=new DOMParser().parseFromString(buildEvaluationPrintDocument(firstRow,firstPlayer),"text/html");
+  const styles=styleDoc.head.querySelector("style")?.textContent||"";
+  printWindow.document.open();
+  printWindow.document.write('<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>Mijn SKE Girls evaluatiefiches</title><style>'+styles+'\n@media screen{body{background:#e9eef5;padding:20px}.report-page{max-width:210mm;margin:0 auto 20px;background:#fff;padding:16mm;box-shadow:0 2px 12px #0002}}@media print{.report-page{page-break-after:always;break-after:page}.report-page:last-child{page-break-after:auto;break-after:auto}}</style></head><body>'+reports.map(html=>'<main class="report-page">'+html+'</main>').join('')+'</body></html>');
+  printWindow.document.close();
+  message("appNotice",reports.length+" persoonlijke evaluatiefiches geopend. Je kunt ze samen afdrukken of als PDF bewaren.",false);
+ }catch(err){
+  if(printWindow&&!printWindow.closed)printWindow.close();
+  message("appNotice","Evaluatiefiches openen mislukt: "+(err.message||String(err)),true);
+ }finally{
+  btn.disabled=false;btn.textContent="Mijn evaluatiefiches bekijken / afdrukken";
+ }
 }
 
 async function printAllEvaluations(){

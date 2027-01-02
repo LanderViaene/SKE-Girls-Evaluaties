@@ -775,7 +775,7 @@ async function renderEvaluation(player,restorePeriod){
  items.forEach((item,i)=>{const id='s'+Object.keys(CRITERIA).indexOf(group)+'_'+i;html+='<div class="criterion"><label for="'+id+'">'+escapeHtml(item)+'</label><div class="scoreline"><input id="'+id+'" class="score-input" type="number" min="0" max="10" step="0.5" value="" required data-group="'+group+'" data-criterion="'+escapeHtml(item)+'"><span class="stars" id="stars-'+id+'" role="group" aria-label="Geef score voor '+escapeHtml(item)+'">'+Array.from({length:10},(_,n)=>'<button type="button" class="star-btn" data-score="'+(n+1)+'" aria-label="'+(n+1)+' punten">★</button>').join("")+'</span></div></div>'});
  html+='</div></section>'});
  html+='<div class="totals" id="evalTotals">Totaal: 0 / 430 · 0%</div>';
- html+='<div class="eval-text"><label>AANWEZIGHEDEN</label><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px"><div style="border:1px solid var(--border);border-radius:10px;padding:12px"><b>TRAININGEN</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><div><label for="evalTrainingPresent">Aanwezig</label><input id="evalTrainingPresent" type="number" min="0" step="1" inputmode="numeric" placeholder="Bijv. 15"></div><div><label for="evalTrainingTotal">Totaal</label><input id="evalTrainingTotal" type="number" min="0" step="1" inputmode="numeric" placeholder="Bijv. 36"></div></div><div style="margin-top:8px">Percentage: <b id="evalTrainingPercent">—</b></div></div><div style="border:1px solid var(--border);border-radius:10px;padding:12px"><b>WEDSTRIJDEN</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><div><label for="evalMatchPresent">Aanwezig</label><input id="evalMatchPresent" type="number" min="0" step="1" inputmode="numeric" placeholder="Bijv. 12"></div><div><label for="evalMatchTotal">Totaal</label><input id="evalMatchTotal" type="number" min="0" step="1" inputmode="numeric" placeholder="Bijv. 18"></div></div><div style="margin-top:8px">Percentage: <b id="evalMatchPercent">—</b></div></div></div><p class="small-muted">Vul voor trainingen en wedstrijden afzonderlijk het aantal aanwezigheden en het totaal in. Beide percentages worden automatisch berekend.</p></div><div class="eval-text"><label for="evalConclusion">CONCLUSIE</label><textarea id="evalConclusion" required placeholder="Conclusie…"></textarea></div><div class="eval-text"><label for="evalAttention">AANDACHTSPUNTEN</label><textarea id="evalAttention" required placeholder="Werkpunten voor de komende periode…"></textarea></div>';
+ html+='<div class="eval-text"><label>AANWEZIGHEDEN</label><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px"><div style="border:1px solid var(--border);border-radius:10px;padding:12px"><b>TRAININGEN</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><div><label for="evalTrainingPresent">Aanwezig</label><input id="evalTrainingPresent" type="number" min="0" step="1" inputmode="numeric" placeholder="Bijv. 15"></div><div><label for="evalTrainingTotal">Totaal</label><input id="evalTrainingTotal" type="number" min="0" step="1" inputmode="numeric" placeholder="Bijv. 36"></div></div><div style="margin-top:8px">Percentage: <b id="evalTrainingPercent">—</b></div></div><div style="border:1px solid var(--border);border-radius:10px;padding:12px"><b>WEDSTRIJDEN</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><div><label for="evalMatchPresent">Aanwezig</label><input id="evalMatchPresent" type="number" min="0" step="1" inputmode="numeric" placeholder="Bijv. 12"></div><div><label for="evalMatchTotal">Totaal</label><input id="evalMatchTotal" type="number" min="0" step="1" inputmode="numeric" placeholder="Bijv. 18"></div></div><div style="margin-top:8px">Percentage: <b id="evalMatchPercent">—</b></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><div><label for="evalMinutesPlayed">Speelminuten</label><input id="evalMinutesPlayed" type="number" min="0" step="1" inputmode="numeric" placeholder="Bijv. 840"></div><div><label for="evalMinutesTotal">Totaal speelminuten</label><input id="evalMinutesTotal" type="number" min="0" step="1" inputmode="numeric" placeholder="Bijv. 990"></div><div><label for="evalStartingLineups">Basisplaatsen</label><input id="evalStartingLineups" type="number" min="0" step="1" inputmode="numeric" placeholder="Bijv. 8"></div><div><label for="evalMatchesTotal">Totaal wedstrijden</label><input id="evalMatchesTotal" type="number" min="0" step="1" inputmode="numeric" placeholder="Bijv. 11"></div></div></div></div><p class="small-muted">Vul voor trainingen en wedstrijden afzonderlijk de aanwezigheden in. Bij wedstrijden kun je ook speelminuten en basisplaatsen registreren. Alle velden zijn optioneel.</p></div><div class="eval-text"><label for="evalConclusion">CONCLUSIE</label><textarea id="evalConclusion" required placeholder="Conclusie…"></textarea></div><div class="eval-text"><label for="evalAttention">AANDACHTSPUNTEN</label><textarea id="evalAttention" required placeholder="Werkpunten voor de komende periode…"></textarea></div>';
  html+='<div class="actions"><button type="button" class="primary" id="saveEval">Bewaar beoordeling</button></div><div id="draftNotice" class="small-muted" role="status">Je invoer wordt automatisch tussentijds bewaard op dit toestel.</div><div id="saveNotice" class="notice hidden"></div>';
  panel.innerHTML=html;
  $("closeEval").addEventListener("click",()=>{panel.classList.add("hidden");clearEvaluationView();});
@@ -1211,8 +1211,9 @@ async function printAllEvaluations(){
 }
 
 function parseAttendance(raw){
- try{const v=JSON.parse(raw||"");if(v&&("trainingPresent" in v||"matchPresent" in v))return {trainingPresent:v.trainingPresent??null,trainingTotal:v.trainingTotal??null,matchPresent:v.matchPresent??null,matchTotal:v.matchTotal??null,legacy:null};if(v&&Number.isFinite(Number(v.present))&&Number.isFinite(Number(v.total)))return {trainingPresent:null,trainingTotal:null,matchPresent:null,matchTotal:null,legacy:{present:Number(v.present),total:Number(v.total)}};}catch(e){}
- return {trainingPresent:null,trainingTotal:null,matchPresent:null,matchTotal:null,legacy:null};
+ const empty={trainingPresent:null,trainingTotal:null,matchPresent:null,matchTotal:null,minutesPlayed:null,minutesTotal:null,startingLineups:null,matchesTotal:null,legacy:null};
+ try{const v=JSON.parse(raw||"");if(v&&("trainingPresent" in v||"matchPresent" in v||"minutesPlayed" in v||"startingLineups" in v))return {...empty,trainingPresent:v.trainingPresent??null,trainingTotal:v.trainingTotal??null,matchPresent:v.matchPresent??null,matchTotal:v.matchTotal??null,minutesPlayed:v.minutesPlayed??null,minutesTotal:v.minutesTotal??null,startingLineups:v.startingLineups??null,matchesTotal:v.matchesTotal??null};if(v&&Number.isFinite(Number(v.present))&&Number.isFinite(Number(v.total)))return {...empty,legacy:{present:Number(v.present),total:Number(v.total)}};}catch(e){}
+ return empty;
 }
 function attendancePercent(p,t){
  if(p===null||t===null||p===""||t==="")return "—";
@@ -1228,6 +1229,9 @@ function attendanceReport(raw){
  const a=parseAttendance(raw);
  const line=(label,p,t)=>label+": "+(p===null||t===null||p===""||t===""||Number(t)===0||Number(p)>Number(t)?"Niet ingevuld":p+" op "+t+" ("+attendancePercent(p,t)+")");
  let result=line("Trainingen",a.trainingPresent,a.trainingTotal)+"\n"+line("Wedstrijden",a.matchPresent,a.matchTotal);
+ const optionalPair=(label,p,t)=>label+": "+(p===null||t===null||p===""||t===""?"Niet ingevuld":p+"/"+t);
+ result+="\nSpeelminuten: "+optionalPair("Speelminuten",a.minutesPlayed,a.minutesTotal).replace("Speelminuten: ","");
+ result+="\nBasisplaatsen: "+optionalPair("Basisplaatsen",a.startingLineups,a.matchesTotal).replace("Basisplaatsen: ","");
  if(a.legacy)result+="\nOude gecombineerde registratie: "+a.legacy.present+" op "+a.legacy.total+" ("+attendancePercent(a.legacy.present,a.legacy.total)+")";
  return result;
 }
@@ -1240,7 +1244,7 @@ function saveEvaluationDraft(){
  const period=$("evalMonth")?.value;if(!period)return;
  const scores={};
  document.querySelectorAll(".score-input").forEach(input=>{if(!scores[input.dataset.group])scores[input.dataset.group]={};scores[input.dataset.group][input.dataset.criterion]=input.value});
- const draft={scores,trainingPresent:$("evalTrainingPresent").value,trainingTotal:$("evalTrainingTotal").value,matchPresent:$("evalMatchPresent").value,matchTotal:$("evalMatchTotal").value,conclusion:$("evalConclusion").value,attention:$("evalAttention").value,updatedAt:new Date().toISOString()};
+ const draft={scores,trainingPresent:$("evalTrainingPresent").value,trainingTotal:$("evalTrainingTotal").value,matchPresent:$("evalMatchPresent").value,matchTotal:$("evalMatchTotal").value,minutesPlayed:$("evalMinutesPlayed").value,minutesTotal:$("evalMinutesTotal").value,startingLineups:$("evalStartingLineups").value,matchesTotal:$("evalMatchesTotal").value,conclusion:$("evalConclusion").value,attention:$("evalAttention").value,updatedAt:new Date().toISOString()};
  try{
   localStorage.setItem(evaluationDraftKey(activePlayer.id,period),JSON.stringify(draft));
   const notice=$("draftNotice");if(notice)notice.textContent="Concept automatisch bewaard op dit toestel · "+new Date().toLocaleTimeString("nl-BE",{hour:"2-digit",minute:"2-digit"});
@@ -1253,7 +1257,7 @@ function restoreEvaluationDraft(){
   const raw=localStorage.getItem(evaluationDraftKey(activePlayer.id,period));if(!raw)return false;
   const draft=JSON.parse(raw);if(!draft||typeof draft!=="object")return false;
   document.querySelectorAll(".score-input").forEach(input=>{const value=draft.scores?.[input.dataset.group]?.[input.dataset.criterion];input.value=value??"";updateStars(input)});
-  $("evalTrainingPresent").value=draft.trainingPresent??"";$("evalTrainingTotal").value=draft.trainingTotal??"";$("evalMatchPresent").value=draft.matchPresent??"";$("evalMatchTotal").value=draft.matchTotal??"";
+  $("evalTrainingPresent").value=draft.trainingPresent??"";$("evalTrainingTotal").value=draft.trainingTotal??"";$("evalMatchPresent").value=draft.matchPresent??"";$("evalMatchTotal").value=draft.matchTotal??"";$("evalMinutesPlayed").value=draft.minutesPlayed??"";$("evalMinutesTotal").value=draft.minutesTotal??"";$("evalStartingLineups").value=draft.startingLineups??"";$("evalMatchesTotal").value=draft.matchesTotal??"";
   $("evalConclusion").value=draft.conclusion??"";$("evalAttention").value=draft.attention??"";
   updateAttendancePercent();updateTotals();
   editingEvaluationId=evaluationRows.find(row=>row.player_id===activePlayer.id&&String(row.Month||row.month||"").slice(0,7)===period)?.id||null;
@@ -1271,7 +1275,7 @@ function selectEvaluationPeriod(period){
  if(existing){loadEvaluationIntoForm(existing);message("saveNotice","Deze periode bestaat al. Alle toegewezen trainers kunnen dezelfde evaluatie aanpassen.");return}
  editingEvaluationId=null;
  document.querySelectorAll(".score-input").forEach(input=>{input.value="";updateStars(input)});
- $("evalTrainingPresent").value="";$("evalTrainingTotal").value="";$("evalMatchPresent").value="";$("evalMatchTotal").value="";updateAttendancePercent();
+ $("evalTrainingPresent").value="";$("evalTrainingTotal").value="";$("evalMatchPresent").value="";$("evalMatchTotal").value="";$("evalMinutesPlayed").value="";$("evalMinutesTotal").value="";$("evalStartingLineups").value="";$("evalMatchesTotal").value="";updateAttendancePercent();
  $("evalConclusion").value="";$("evalAttention").value="";
  $("saveEval").textContent="Bewaar beoordeling";$("evalTotals").textContent="Totaal: 0 / 430 · 0%";
  updateTotals();
@@ -1288,7 +1292,7 @@ function loadEvaluationIntoForm(row){
  });
  const month=row.Month||row.month||"";
  if(month)$("evalMonth").value=String(month).slice(0,7);
- const attendance=parseAttendance(row.overall);$("evalTrainingPresent").value=attendance.trainingPresent??"";$("evalTrainingTotal").value=attendance.trainingTotal??"";$("evalMatchPresent").value=attendance.matchPresent??"";$("evalMatchTotal").value=attendance.matchTotal??"";updateAttendancePercent();
+ const attendance=parseAttendance(row.overall);$("evalTrainingPresent").value=attendance.trainingPresent??"";$("evalTrainingTotal").value=attendance.trainingTotal??"";$("evalMatchPresent").value=attendance.matchPresent??"";$("evalMatchTotal").value=attendance.matchTotal??"";$("evalMinutesPlayed").value=attendance.minutesPlayed??"";$("evalMinutesTotal").value=attendance.minutesTotal??"";$("evalStartingLineups").value=attendance.startingLineups??"";$("evalMatchesTotal").value=attendance.matchesTotal??"";updateAttendancePercent();
  $("evalConclusion").value=row.conclusion||"";
  $("evalAttention").value=row.attention_points||"";
  updateTotals();
@@ -1335,7 +1339,7 @@ async function saveEvaluation(){
   const scores=collectScores();let total=0;Object.values(scores).forEach(group=>Object.values(group).forEach(v=>total+=v));
   const month=$("evalMonth").value;
   if(!["2026-12","2027-06"].includes(month))throw new Error("Kies als evaluatieperiode december 2026 of juni 2027.");
-  const payload={player_id:activePlayer.id,coach_user_id:activeCoachUserId,coach_name:activeCoach.display_name,"Month":month,scores,score_total:total,score_percent:Number((total/430*100).toFixed(2)),overall:JSON.stringify({trainingPresent:$("evalTrainingPresent").value===""?null:Number($("evalTrainingPresent").value),trainingTotal:$("evalTrainingTotal").value===""?null:Number($("evalTrainingTotal").value),matchPresent:$("evalMatchPresent").value===""?null:Number($("evalMatchPresent").value),matchTotal:$("evalMatchTotal").value===""?null:Number($("evalMatchTotal").value)}),conclusion:$("evalConclusion").value,attention_points:$("evalAttention").value};
+  const payload={player_id:activePlayer.id,coach_user_id:activeCoachUserId,coach_name:activeCoach.display_name,"Month":month,scores,score_total:total,score_percent:Number((total/430*100).toFixed(2)),overall:JSON.stringify({trainingPresent:$("evalTrainingPresent").value===""?null:Number($("evalTrainingPresent").value),trainingTotal:$("evalTrainingTotal").value===""?null:Number($("evalTrainingTotal").value),matchPresent:$("evalMatchPresent").value===""?null:Number($("evalMatchPresent").value),matchTotal:$("evalMatchTotal").value===""?null:Number($("evalMatchTotal").value),minutesPlayed:$("evalMinutesPlayed").value===""?null:Number($("evalMinutesPlayed").value),minutesTotal:$("evalMinutesTotal").value===""?null:Number($("evalMinutesTotal").value),startingLineups:$("evalStartingLineups").value===""?null:Number($("evalStartingLineups").value),matchesTotal:$("evalMatchesTotal").value===""?null:Number($("evalMatchesTotal").value)}),conclusion:$("evalConclusion").value,attention_points:$("evalAttention").value};
 
   // Zoek altijd eerst de gedeelde evaluatie op, ook wanneer het formulier al geopend was.
   const {data:existing,error:lookupError}=await client.from("evaluations")

@@ -1131,9 +1131,28 @@ function buildEvaluationPrintDocument(row,player){
  return doc;
 }
 function printEvaluation(row,player){
- const win=window.open("","_blank");
- if(!win){alert("Sta pop-ups toe voor deze website om het PDF-rapport af te drukken.");return}
- win.document.open();win.document.write(buildEvaluationPrintDocument(row,player));win.document.close();
+ const frame=document.createElement("iframe");
+ frame.setAttribute("aria-hidden","true");
+ frame.title="Afdrukvoorbeeld evaluatiefiche";
+ frame.style.cssText="position:fixed;left:-12000px;top:0;width:794px;height:1123px;border:0;opacity:1;pointer-events:none;";
+ document.body.appendChild(frame);
+ const cleanup=()=>{setTimeout(()=>frame.remove(),500);};
+ frame.onload=()=>{
+  try{
+   frame.contentWindow.focus();
+   frame.contentWindow.print();
+   frame.contentWindow.addEventListener("afterprint",cleanup,{once:true});
+   setTimeout(cleanup,60000);
+  }catch(error){cleanup();message("appNotice","Afdrukken mislukt: "+(error.message||String(error)),true);}
+ };
+ const doc=frame.contentDocument;
+ doc.open();doc.write(buildEvaluationPrintDocument(row,player));doc.close();
+ // Some browsers do not fire iframe.onload for document.write.
+ setTimeout(()=>{
+  if(!frame.isConnected)return;
+  try{frame.contentWindow.focus();frame.contentWindow.print();frame.contentWindow.addEventListener("afterprint",cleanup,{once:true});setTimeout(cleanup,60000);}
+  catch(error){cleanup();message("appNotice","Afdrukken mislukt: "+(error.message||String(error)),true);}
+ },150);
 }
 async function createEvaluationPdfBlob(row,player){
  const frame=document.createElement("iframe");

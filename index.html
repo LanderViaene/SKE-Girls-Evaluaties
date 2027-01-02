@@ -1136,8 +1136,11 @@ function printEvaluation(row,player){
  frame.title="Afdrukvoorbeeld evaluatiefiche";
  frame.style.cssText="position:fixed;left:-12000px;top:0;width:794px;height:1123px;border:0;opacity:1;pointer-events:none;";
  document.body.appendChild(frame);
+ let printed=false;
  const cleanup=()=>{setTimeout(()=>frame.remove(),500);};
- frame.onload=()=>{
+ const startPrint=()=>{
+  if(printed||!frame.isConnected)return;
+  printed=true;
   try{
    frame.contentWindow.focus();
    frame.contentWindow.print();
@@ -1145,14 +1148,11 @@ function printEvaluation(row,player){
    setTimeout(cleanup,60000);
   }catch(error){cleanup();message("appNotice","Afdrukken mislukt: "+(error.message||String(error)),true);}
  };
+ frame.onload=startPrint;
  const doc=frame.contentDocument;
  doc.open();doc.write(buildEvaluationPrintDocument(row,player));doc.close();
- // Some browsers do not fire iframe.onload for document.write.
- setTimeout(()=>{
-  if(!frame.isConnected)return;
-  try{frame.contentWindow.focus();frame.contentWindow.print();frame.contentWindow.addEventListener("afterprint",cleanup,{once:true});setTimeout(cleanup,60000);}
-  catch(error){cleanup();message("appNotice","Afdrukken mislukt: "+(error.message||String(error)),true);}
- },150);
+ // Fallback for browsers that do not fire iframe.onload after document.write.
+ setTimeout(startPrint,250);
 }
 async function createEvaluationPdfBlob(row,player){
  const frame=document.createElement("iframe");

@@ -183,7 +183,7 @@ footer{text-align:center;color:#8a9bb0;font-size:11px;font-weight:700;letter-spa
  </div>
  </div>
  <div id="adminPrintTab" class="admin-tab-panel hidden">
-  <section class="admin-box"><h3>Alle beoordelingen afdrukken</h3><p class="small-muted">Maak één volledig rapport met de beoordelingen van alle speelsters. Je kunt het rapport daarna afdrukken of als PDF bewaren.</p><button id="exportAllEvaluationsBtn" class="primary" type="button">Download alle evaluaties (ZIP)</button></section>
+  <section class="admin-box"><h3>Alle beoordelingen afdrukken</h3><p class="small-muted">Maak één volledig rapport met de beoordelingen van alle speelsters. Je kunt het rapport daarna afdrukken of als PDF bewaren.</p><button id="exportAllEvaluationsBtn" class="primary" type="button">Alle evaluatiefiches bekijken / afdrukken</button></section>
  </div>
  <div id="fieldLayoutTab" class="admin-tab-panel hidden">
   <section class="admin-box">
@@ -1207,24 +1207,44 @@ async function printMyEvaluations(){
 }
 
 async function printAllEvaluations(){
- const downloadWindow=window.open("about:blank","_blank");
- if(downloadWindow){downloadWindow.document.write("<p style='font:16px Arial;padding:24px'>Je ZIP-bestand wordt klaargemaakt. Dit venster start zo meteen de download.</p>");}
- const btn=$("exportAllEvaluationsBtn");btn.disabled=true;btn.textContent="ZIP-bestand samenstellen…";
+ const btn=$("exportAllEvaluationsBtn");
+ btn.disabled=true;btn.textContent="Evaluatiefiches laden…";
+ let printWindow=null;
  try{
-  if(!activeCoach||activeCoach.role!=="admin")throw new Error("Alleen de administrator kan alle beoordelingen downloaden.");
-  if(typeof window.JSZip==="undefined"||typeof window.html2pdf==="undefined")throw new Error("De PDF- of ZIP-module kon niet geladen worden. Vernieuw de pagina en probeer opnieuw.");
+  if(!activeCoach||activeCoach.role!=="admin")throw new Error("Alleen de administrator kan alle beoordelingen bekijken.");
+  // Open the window directly in the click flow so the browser does not block it.
+  printWindow=window.open("about:blank","_blank");
+  if(!printWindow)throw new Error("Sta pop-ups toe voor deze website om alle evaluatiefiches te openen.");
+  printWindow.document.write("<p style='font:16px Arial;padding:24px'>Alle evaluatiefiches worden geladen…</p>");
   const [p,e]=await Promise.all([
    client.from("players").select("id,name").order("name"),
    client.from("evaluations").select("*").order("evaluation_date",{ascending:true})
   ]);
   if(p.error)throw p.error;if(e.error)throw e.error;
+  const playerMap=new Map((p.data||[]).map(player=>[player.id,player]));
   const rows=e.data||[];
-  if(!rows.length)throw new Error("Er zijn nog geen beoordelingen om te downloaden.");
-  await downloadEvaluationZip(rows,p.data||[],"SKE_Girls_alle_evaluaties.zip","{count} persoonlijke evaluatiefiches zitten in het ZIP-bestand.",downloadWindow);
- }catch(err){if(downloadWindow&&!downloadWindow.closed)downloadWindow.close();message("appNotice","ZIP-export mislukt: "+(err.message||String(err)),true);}
- finally{btn.disabled=false;btn.textContent="Download alle evaluaties (ZIP)";}
+  if(!rows.length)throw new Error("Er zijn nog geen evaluaties om te bekijken.");
+  const reports=[];
+  for(const row of rows){
+   const player=playerMap.get(row.player_id);if(!player)continue;
+   const reportDoc=new DOMParser().parseFromString(buildEvaluationPrintDocument(row,player),"text/html");
+   reports.push(reportDoc.body.innerHTML);
+  }
+  if(!reports.length)throw new Error("Er konden geen persoonlijke evaluatiefiches worden opgebouwd.");
+  const firstPlayer=playerMap.get(rows.find(row=>playerMap.has(row.player_id)).player_id);
+  const styleDoc=new DOMParser().parseFromString(buildEvaluationPrintDocument(rows.find(row=>playerMap.has(row.player_id)),firstPlayer),"text/html");
+  const styles=styleDoc.head.querySelector("style")?.textContent||"";
+  printWindow.document.open();
+  printWindow.document.write('<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>Alle SKE Girls evaluatiefiches</title><style>'+styles+'\n@media screen{body{background:#e9eef5;padding:20px}.report-page{max-width:210mm;margin:0 auto 20px;background:#fff;padding:16mm;box-shadow:0 2px 12px #0002}}@media print{.report-page{page-break-after:always;break-after:page}.report-page:last-child{page-break-after:auto;break-after:auto}}</style></head><body>'+reports.map(html=>'<main class="report-page">'+html+'</main>').join('')+'</body></html>');
+  printWindow.document.close();
+  message("appNotice",reports.length+" persoonlijke evaluatiefiches geopend. Je kunt ze samen afdrukken of als PDF bewaren.",false);
+ }catch(err){
+  if(printWindow&&!printWindow.closed)printWindow.close();
+  message("appNotice","Evaluatiefiches openen mislukt: "+(err.message||String(err)),true);
+ }finally{
+  btn.disabled=false;btn.textContent="Alle evaluatiefiches bekijken / afdrukken";
+ }
 }
-
 function parseAttendance(raw){
  const empty={trainingPresent:null,trainingTotal:null,matchPresent:null,matchTotal:null,minutesPlayed:null,minutesTotal:null,startingLineups:null,matchesTotal:null,legacy:null};
  try{const v=JSON.parse(raw||"");if(v&&("trainingPresent" in v||"matchPresent" in v||"minutesPlayed" in v||"startingLineups" in v))return {...empty,trainingPresent:v.trainingPresent??null,trainingTotal:v.trainingTotal??null,matchPresent:v.matchPresent??null,matchTotal:v.matchTotal??null,minutesPlayed:v.minutesPlayed??null,minutesTotal:v.minutesTotal??null,startingLineups:v.startingLineups??null,matchesTotal:v.matchesTotal??null};if(v&&Number.isFinite(Number(v.present))&&Number.isFinite(Number(v.total)))return {...empty,legacy:{present:Number(v.present),total:Number(v.total)}};}catch(e){}

@@ -1155,7 +1155,7 @@ async function createEvaluationPdfBlob(row,player){
  }finally{frame.remove();}
 }
 function safeEvaluationFilename(playerName,period){
- const clean=value=>String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_").replace(/^_+|_+$/g,"");
+ const clean=value=>String(value||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_").replace(/^_+|_+$/g,"");
  return (clean(playerName)||"Speelster")+"_"+(clean(period)||"Periode")+".pdf";
 }
 async function downloadEvaluationZip(rows,players,zipFilename,successMessage){

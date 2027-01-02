@@ -892,15 +892,24 @@ async function loadCoachComparison(){
   if(!players?.length){host.innerHTML='<p>Er zijn geen speelsters beschikbaar.</p>';return;}
   const ids=players.map(p=>p.id);
   const {data:rows,error:evalError}=await client.from("evaluations")
-   .select("player_id,Month,month,scores,score_total")
+   .select("player_id,Month,month,scores,score_total,overall")
    .in("player_id",ids).eq("Month",period);
   if(evalError)throw evalError;
   const byPlayer=new Map((rows||[]).map(row=>[row.player_id,row]));
   const groups=["Wedstrijd","Techniek","Mentaal"];
-  let html='<table style="width:100%;min-width:560px;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden"><thead><tr style="background:#edf3fa;color:var(--blue)"><th style="text-align:left;padding:12px">Speelster</th>'+groups.map(g=>'<th style="text-align:center;padding:12px">'+g+'</th>').join("")+'</tr></thead><tbody>';
+  const attendanceCell=(attendance,type)=>{
+   const present=type==="training"?attendance.trainingPresent:attendance.matchPresent;
+   const total=type==="training"?attendance.trainingTotal:attendance.matchTotal;
+   if(present===null||total===null||present===""||total===""||Number(total)<=0||Number(present)>Number(total))return '<span style="color:#9aa7b7">—</span>';
+   return '<strong>'+escapeHtml(String(present)+'/'+String(total))+'</strong><br><span style="color:#16836f;font-size:12px">'+attendancePercent(present,total)+'</span>';
+  };
+  let html='<table style="width:100%;min-width:850px;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden"><thead><tr style="background:#edf3fa;color:var(--blue)"><th style="text-align:left;padding:12px">Speelster</th><th style="text-align:center;padding:12px">Trainingen<br><small>Aanwezig / totaal · %</small></th><th style="text-align:center;padding:12px">Wedstrijden<br><small>Aanwezig / totaal · %</small></th>'+groups.map(g=>'<th style="text-align:center;padding:12px">'+g+'</th>').join("")+'</tr></thead><tbody>';
   players.forEach(player=>{
    const row=byPlayer.get(player.id);
+   const attendance=row?parseAttendance(row.overall):null;
    html+='<tr><td style="padding:11px 12px;border-top:1px solid var(--line);font-weight:700">'+escapeHtml(player.name)+'</td>';
+   html+='<td style="text-align:center;padding:11px 12px;border-top:1px solid var(--line)">'+(attendance?attendanceCell(attendance,"training"):'<span style="color:#9aa7b7">—</span>')+'</td>';
+   html+='<td style="text-align:center;padding:11px 12px;border-top:1px solid var(--line)">'+(attendance?attendanceCell(attendance,"match"):'<span style="color:#9aa7b7">—</span>')+'</td>';
    groups.forEach(group=>{
     let cell='<span style="color:#9aa7b7">—</span>';
     if(row?.scores?.[group]){
@@ -914,7 +923,7 @@ async function loadCoachComparison(){
    });
    html+='</tr>';
   });
-  html+='</tbody></table><p class="small-muted" style="margin-top:9px">Een streepje betekent dat er voor deze periode nog geen evaluatie is ingevuld. De cijfers zijn gemiddelden van de criteria binnen elk onderdeel.</p>';
+  html+='</tbody></table><p class="small-muted" style="margin-top:9px">Aanwezigheden tonen het aantal aanwezige trainingen/wedstrijden tegenover het totaal, met het automatisch berekende percentage. Een streepje betekent dat er voor deze periode geen evaluatie of geen aanwezigheidsgegevens zijn ingevuld.</p>';
   host.innerHTML=html;
  }catch(error){
   host.innerHTML="";

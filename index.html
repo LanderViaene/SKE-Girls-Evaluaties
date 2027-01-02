@@ -1175,10 +1175,12 @@ async function printMyEvaluations(){
   for(const entry of reportsByPlayer.values()){
    const safeName=entry.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_").replace(/^_+|_+$/g,"")||"Speelster";
    const wrapper=document.createElement("div");wrapper.innerHTML=style+entry.reports.join("");
-   wrapper.style.cssText="position:fixed;left:-10000px;top:0;width:794px;background:#fff;padding:0;z-index:-1";
+   wrapper.style.cssText="position:absolute;left:0;top:0;width:794px;min-height:1123px;background:#fff;padding:0;z-index:-1;opacity:1;pointer-events:none;";
    document.body.appendChild(wrapper);
    try{
-    const blob=await html2pdf().set({margin:[12,12,12,12],filename:safeName+".pdf",image:{type:"jpeg",quality:0.96},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",logging:false},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from(wrapper).outputPdf("blob");
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const blob=await html2pdf().set({margin:[12,12,12,12],filename:safeName+".pdf",image:{type:"jpeg",quality:0.96},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",logging:false,windowWidth:794,scrollX:0,scrollY:0},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from(wrapper).outputPdf("blob");
+    if(!blob||blob.size<1500)throw new Error("De PDF voor "+entry.name+" werd leeg aangemaakt. Probeer opnieuw.");
     zip.file(safeName+".pdf",blob);count++;
    }finally{wrapper.remove();}
   }
@@ -1236,10 +1238,12 @@ async function printAllEvaluations(){
    const safeName=entry.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_").replace(/^_+|_+$/g,"")||"Speelster";
    const wrapper=document.createElement("div");
    wrapper.innerHTML=style+entry.reports.join("");
-   wrapper.style.cssText="position:fixed;left:-10000px;top:0;width:794px;background:#fff;padding:0;z-index:-1";
+   wrapper.style.cssText="position:absolute;left:0;top:0;width:794px;min-height:1123px;background:#fff;padding:0;z-index:-1;opacity:1;pointer-events:none;";
    document.body.appendChild(wrapper);
    try{
-    const blob=await html2pdf().set({margin:[12,12,12,12],filename:safeName+".pdf",image:{type:"jpeg",quality:0.96},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",logging:false},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from(wrapper).outputPdf("blob");
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const blob=await html2pdf().set({margin:[12,12,12,12],filename:safeName+".pdf",image:{type:"jpeg",quality:0.96},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",logging:false,windowWidth:794,scrollX:0,scrollY:0},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from(wrapper).outputPdf("blob");
+    if(!blob||blob.size<1500)throw new Error("De PDF voor "+entry.name+" werd leeg aangemaakt. Probeer opnieuw.");
     zip.file(safeName+".pdf",blob);count++;
    }finally{wrapper.remove();}
   }

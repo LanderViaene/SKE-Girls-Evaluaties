@@ -1344,7 +1344,6 @@ async function saveEvaluation(){
   const optionalPairs=[["evalMinutesPlayed","evalMinutesTotal","Speelminuten"],["evalStartingLineups","evalMatchesTotal","Basisplaatsen"]];
   for(const [firstId,totalId,label] of optionalPairs){
    const first=$(firstId).value.trim(),totalValue=$(totalId).value.trim();
-   if((first==="")!==(totalValue===""))throw new Error("Vul bij "+label+" zowel het aantal als het totaal in, of laat beide leeg.");
    if(first!==""&&(!Number.isInteger(Number(first))||!Number.isInteger(Number(totalValue))||Number(first)<0||Number(totalValue)<=0||Number(first)>Number(totalValue))){
     $(firstId).focus();throw new Error("Controleer "+label+": gebruik gehele aantallen en zorg dat het eerste getal niet groter is dan het totaal.");
    }

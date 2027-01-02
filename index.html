@@ -1229,9 +1229,9 @@ function attendanceReport(raw){
  const a=parseAttendance(raw);
  const line=(label,p,t)=>label+": "+(p===null||t===null||p===""||t===""||Number(t)===0||Number(p)>Number(t)?"Niet ingevuld":p+" op "+t+" ("+attendancePercent(p,t)+")");
  let result=line("Trainingen",a.trainingPresent,a.trainingTotal)+"\n"+line("Wedstrijden",a.matchPresent,a.matchTotal);
- const optionalPair=(label,p,t)=>label+": "+(p===null||t===null||p===""||t===""?"Niet ingevuld":p+"/"+t);
- result+="\nSpeelminuten: "+optionalPair("Speelminuten",a.minutesPlayed,a.minutesTotal).replace("Speelminuten: ","");
- result+="\nBasisplaatsen: "+optionalPair("Basisplaatsen",a.startingLineups,a.matchesTotal).replace("Basisplaatsen: ","");
+ const optionalPair=(p,t)=>p===null||t===null||p===""||t===""?"Niet ingevuld":p+"/"+t;
+ result+="\nSpeelminuten: "+optionalPair(a.minutesPlayed,a.minutesTotal);
+ result+="\nBasisplaatsen: "+optionalPair(a.startingLineups,a.matchesTotal);
  if(a.legacy)result+="\nOude gecombineerde registratie: "+a.legacy.present+" op "+a.legacy.total+" ("+attendancePercent(a.legacy.present,a.legacy.total)+")";
  return result;
 }
@@ -1333,6 +1333,14 @@ async function saveEvaluation(){
   }
   const invalidScore=scoreInputs.find(input=>!input.checkValidity());
   if(invalidScore){invalidScore.focus();throw new Error("Elke score moet tussen 0 en 10 liggen, in stappen van 0,5.");}
+  const optionalPairs=[["evalMinutesPlayed","evalMinutesTotal","Speelminuten"],["evalStartingLineups","evalMatchesTotal","Basisplaatsen"]];
+  for(const [firstId,totalId,label] of optionalPairs){
+   const first=$(firstId).value.trim(),totalValue=$(totalId).value.trim();
+   if((first==="")!==(totalValue===""))throw new Error("Vul bij "+label+" zowel het aantal als het totaal in, of laat beide leeg.");
+   if(first!==""&&(!Number.isInteger(Number(first))||!Number.isInteger(Number(totalValue))||Number(first)<0||Number(totalValue)<=0||Number(first)>Number(totalValue))){
+    $(firstId).focus();throw new Error("Controleer "+label+": gebruik gehele aantallen en zorg dat het eerste getal niet groter is dan het totaal.");
+   }
+  }
   const requiredTextFields=[["evalConclusion","Conclusie"],["evalAttention","Aandachtspunten"]];
   const missingText=requiredTextFields.find(([id])=>!$(id).value.trim());
   if(missingText){$(missingText[0]).focus();throw new Error("Vul ook het veld '"+missingText[1]+"' onderaan in.");}

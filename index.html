@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SKE Girls – Trainersplatform</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
 :root{
@@ -1171,12 +1173,13 @@ async function printMyEvaluations(){
 }
 
 async function printAllEvaluations(){
- const btn=$("exportAllEvaluationsBtn");btn.disabled=true;btn.textContent="Rapport samenstellen…";
+ const btn=$("exportAllEvaluationsBtn");btn.disabled=true;btn.textContent="ZIP-bestand samenstellen…";
  try{
   if(!activeCoach||activeCoach.role!=="admin")throw new Error("Alleen de administrator kan alle beoordelingen downloaden.");
+  if(typeof window.JSZip==="undefined"||typeof window.html2pdf==="undefined")throw new Error("De PDF- of ZIP-module kon niet geladen worden. Vernieuw de pagina en probeer opnieuw.");
   const [p,e,c]=await Promise.all([
    client.from("players").select("id,name").order("name"),
-   client.from("evaluations").select("*").order("evaluation_date",{ascending:false}),
+   client.from("evaluations").select("*").order("evaluation_date",{ascending:true}),
    client.from("evaluation_contributors").select("evaluation_id,coach_name,coach_user_id,saved_at").order("saved_at",{ascending:true})
   ]);
   if(p.error)throw p.error;if(e.error)throw e.error;if(c.error)throw new Error("Trainerregistratie is nog niet geactiveerd. Voer eerst het SQL-bestand evaluation-contributors.sql uit in Supabase. Details: "+c.error.message);
@@ -1186,8 +1189,9 @@ async function printAllEvaluations(){
   const byEvaluation=new Map();
   contributors.forEach(x=>{if(!byEvaluation.has(x.evaluation_id))byEvaluation.set(x.evaluation_id,[]);byEvaluation.get(x.evaluation_id).push(x.coach_name)});
   const esc=escapeHtml;
-  const reports=rows.map(row=>{
-   const player=playerMap.get(row.player_id);if(!player)return "";
+  const reportsByPlayer=new Map();
+  rows.forEach(row=>{
+   const player=playerMap.get(row.player_id);if(!player)return;
    const names=[...new Set(byEvaluation.get(row.id)||[])];
    if(!names.length&&row.coach_name)names.push(row.coach_name+" (oorspronkelijke trainer; historische wijzigingen niet geregistreerd)");
    const scores=row.scores||{};
@@ -1198,16 +1202,35 @@ async function printAllEvaluations(){
      '</tbody></table>';
    }).join("");
    const total=Number(row.score_total)||0;
-   return '<article class="report"><header><h1>SKE GIRLS · SPEELSTEREVALUATIE</h1><p>SK Eernegem · Trainersrapport</p></header>'+
+   const report='<article class="report"><header><h1>SKE GIRLS · SPEELSTEREVALUATIE</h1><p>SK Eernegem · Trainersrapport</p></header>'+
     '<div class="meta"><div><b>Speelster</b><br>'+esc(player.name)+'</div><div><b>Periode</b><br>'+esc(periodLabel(row.Month||row.month||""))+'</div><div><b>Trainer(s) die bewaard hebben</b><br>'+esc(names.join(", ")||"Niet geregistreerd")+'</div></div>'+
     '<div class="summary"><b>TOTAALSCORE: '+total.toLocaleString("nl-BE",{maximumFractionDigits:1})+' / 430 · '+(Number(row.score_percent)||0).toLocaleString("nl-BE",{maximumFractionDigits:1})+'%</b></div>'+
     groups+'<h3>Aanwezigheden op training en wedstrijden</h3><p class="notes">'+esc(attendanceReport(row.overall))+'</p><h3>Conclusie</h3><p class="notes">'+esc(row.conclusion||"—")+'</p><h3>Aandachtspunten</h3><p class="notes">'+esc(row.attention_points||"—")+'</p></article>';
-  }).join("");
-  const win=window.open("","_blank");if(!win)throw new Error("Sta pop-ups toe voor deze website om het PDF-rapport te maken.");
-  win.document.open();win.document.write('<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>SKE Girls — alle beoordelingen</title><style>@page{size:A4;margin:14mm}*{box-sizing:border-box}body{font:11px Arial,sans-serif;color:#17243a;margin:0}.report{page-break-after:always;break-after:page}.report:last-child{page-break-after:auto}header{background:#123b70;color:white;padding:14px 18px;border-bottom:5px solid #f6c945}header h1{font-size:19px;margin:0}header p{color:#e6edf7;margin:4px 0 0}.meta{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px 0}.meta div,.summary{background:#f1f5fa;padding:8px;border-radius:5px}h3{font-size:13px;color:#123b70;border-bottom:2px solid #f6c945;padding-bottom:4px;margin:12px 0 6px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:4px 6px;border-bottom:1px solid #dce4ee}th{background:#f1f5fa}.score{text-align:right;width:80px}.summary{margin:12px 0;font-size:13px}.notes{white-space:pre-wrap;margin:5px 0 10px}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}header{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body>'+reports+'<script>window.onload=()=>window.print();<\/script></body></html>');
-  win.document.close();
- }catch(err){message("appNotice","PDF-export mislukt: "+err.message,true);}
- finally{btn.disabled=false;btn.textContent="Alle beoordelingen downloaden (PDF)";}
+   if(!reportsByPlayer.has(player.id))reportsByPlayer.set(player.id,{name:player.name,reports:[]});
+   reportsByPlayer.get(player.id).reports.push(report);
+  });
+  if(!reportsByPlayer.size)throw new Error("Er zijn geen evaluaties gekoppeld aan bestaande speelsters.");
+  const zip=new JSZip();
+  const style='<style>*{box-sizing:border-box}body{font:11px Arial,sans-serif;color:#17243a;margin:0}.report{page-break-after:always;break-after:page}.report:last-child{page-break-after:auto}header{background:#123b70;color:white;padding:14px 18px;border-bottom:5px solid #f6c945}header h1{font-size:19px;margin:0}header p{color:#e6edf7;margin:4px 0 0}.meta{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px 0}.meta div,.summary{background:#f1f5fa;padding:8px;border-radius:5px}h3{font-size:13px;color:#123b70;border-bottom:2px solid #f6c945;padding-bottom:4px;margin:12px 0 6px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:4px 6px;border-bottom:1px solid #dce4ee}th{background:#f1f5fa}.score{text-align:right;width:80px}.summary{margin:12px 0;font-size:13px}.notes{white-space:pre-wrap;margin:5px 0 10px}</style>';
+  let count=0;
+  for(const entry of reportsByPlayer.values()){
+   const safeName=entry.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_").replace(/^_+|_+$/g,"")||"Speelster";
+   const wrapper=document.createElement("div");
+   wrapper.innerHTML=style+entry.reports.join("");
+   wrapper.style.cssText="position:fixed;left:-10000px;top:0;width:794px;background:#fff;padding:0;z-index:-1";
+   document.body.appendChild(wrapper);
+   try{
+    const blob=await html2pdf().set({margin:[12,12,12,12],filename:safeName+".pdf",image:{type:"jpeg",quality:0.96},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",logging:false},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from(wrapper).outputPdf("blob");
+    zip.file(safeName+".pdf",blob);count++;
+   }finally{wrapper.remove();}
+  }
+  const blob=await zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:6}});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="SKE_Girls_evaluaties_per_speelster.zip";document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  message("appNotice",count+" afzonderlijke PDF-bestanden zitten in het ZIP-bestand.",false);
+ }catch(err){message("appNotice","ZIP-export mislukt: "+(err.message||String(err)),true);}
+ finally{btn.disabled=false;btn.textContent="Alle beoordelingen afdrukken (PDF)";}
 }
 
 function parseAttendance(raw){

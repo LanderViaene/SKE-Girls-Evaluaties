@@ -1176,7 +1176,7 @@ async function printMyEvaluations(){
    const safeName=entry.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_").replace(/^_+|_+$/g,"")||"Speelster";
    const renderFrame=document.createElement("iframe");
    renderFrame.setAttribute("aria-hidden","true");
-   renderFrame.style.cssText="position:fixed;left:0;top:0;width:794px;height:1123px;border:0;opacity:0;pointer-events:none;z-index:-1;";
+   renderFrame.style.cssText="position:fixed;left:0;top:0;width:794px;height:1123px;border:0;opacity:1;transform:scale(0.001);transform-origin:top left;pointer-events:none;z-index:-1;";
    document.body.appendChild(renderFrame);
    try{
     const renderDoc=renderFrame.contentDocument;
@@ -1244,7 +1244,7 @@ async function printAllEvaluations(){
    const safeName=entry.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_").replace(/^_+|_+$/g,"")||"Speelster";
    const renderFrame=document.createElement("iframe");
    renderFrame.setAttribute("aria-hidden","true");
-   renderFrame.style.cssText="position:fixed;left:0;top:0;width:794px;height:1123px;border:0;opacity:0;pointer-events:none;z-index:-1;";
+   renderFrame.style.cssText="position:fixed;left:0;top:0;width:794px;height:1123px;border:0;opacity:1;transform:scale(0.001);transform-origin:top left;pointer-events:none;z-index:-1;";
    document.body.appendChild(renderFrame);
    try{
     const renderDoc=renderFrame.contentDocument;

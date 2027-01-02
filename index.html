@@ -1110,7 +1110,7 @@ async function printLatestPlayerEvaluation(player){
  }
 }
 
-function printEvaluation(row,player){
+function buildEvaluationPrintDocument(row,player){
  const scores=row.scores||{};
  const esc=escapeHtml;
  const sections=Object.entries(CRITERIA).map(([group,items])=>{
@@ -1127,10 +1127,56 @@ function printEvaluation(row,player){
  '<div class="summary">TOTAALSCORE<br><strong>'+total.toLocaleString("nl-BE",{maximumFractionDigits:1})+' / 430</strong> · '+(Number(row.score_percent)||0).toLocaleString("nl-BE",{maximumFractionDigits:1})+'%</div>'+
  sections+
  '<h2>Aanwezigheden op training en wedstrijden</h2><div class="notes">'+esc(attendanceReport(row.overall))+'</div><h2>Conclusie</h2><div class="notes">'+esc(row.conclusion||"—")+'</div><h2>Aandachtspunten</h2><div class="notes">'+esc(row.attention_points||"—")+'</div>'+
- '<div class="footer">SKE GIRLS · Vertrouwelijk evaluatierapport · '+esc(player.name)+'</div><script>window.onload=()=>window.print();<\/script></body></html>';
+ '<div class="footer">SKE GIRLS · Vertrouwelijk evaluatierapport · '+esc(player.name)+'</div></body></html>';
+ return doc;
+}
+function printEvaluation(row,player){
  const win=window.open("","_blank");
  if(!win){alert("Sta pop-ups toe voor deze website om het PDF-rapport af te drukken.");return}
- win.document.open();win.document.write(doc);win.document.close();
+ win.document.open();win.document.write(buildEvaluationPrintDocument(row,player));win.document.close();
+}
+async function createEvaluationPdfBlob(row,player){
+ const frame=document.createElement("iframe");
+ frame.setAttribute("aria-hidden","true");
+ frame.style.cssText="position:fixed;left:-12000px;top:0;width:794px;height:1123px;border:0;opacity:1;pointer-events:none;";
+ document.body.appendChild(frame);
+ try{
+  const doc=frame.contentDocument;
+  doc.open();doc.write(buildEvaluationPrintDocument(row,player));doc.close();
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  if(doc.fonts&&doc.fonts.ready)await doc.fonts.ready;
+  return await html2pdf().set({
+   margin:[16,16,16,16],
+   image:{type:"jpeg",quality:0.98},
+   html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",logging:false,windowWidth:794,windowHeight:1123,scrollX:0,scrollY:0},
+   jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},
+   pagebreak:{mode:["css","legacy"]}
+  }).from(doc.body).outputPdf("blob");
+ }finally{frame.remove();}
+}
+function safeEvaluationFilename(playerName,period){
+ const clean=value=>String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_").replace(/^_+|_+$/g,"");
+ return (clean(playerName)||"Speelster")+"_"+(clean(period)||"Periode")+".pdf";
+}
+async function downloadEvaluationZip(rows,players,zipFilename,successMessage){
+ const playerMap=new Map(players.map(player=>[player.id,player]));
+ const zip=new JSZip();
+ let count=0;
+ for(const row of rows){
+  const player=playerMap.get(row.player_id);if(!player)continue;
+  const period=periodLabel(row.Month||row.month||"")||"Periode_onbekend";
+  const blob=await createEvaluationPdfBlob(row,player);
+  if(!blob||blob.size<1500)throw new Error("De evaluatiefiche van "+player.name+" ("+period+") kon niet correct als PDF worden opgebouwd.");
+  let filename=safeEvaluationFilename(player.name,period);
+  if(zip.file(filename))filename=filename.replace(".pdf","_"+String(row.id||count).slice(0,8)+".pdf");
+  zip.file(filename,blob);count++;
+ }
+ if(!count)throw new Error("Er zijn geen persoonlijke evaluatiefiches gevonden.");
+ const zipBlob=await zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:6}});
+ const url=URL.createObjectURL(zipBlob),a=document.createElement("a");
+ a.href=url;a.download=zipFilename;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),30000);
+ message("appNotice",successMessage.replace("{count}",String(count)),false);
 }
 
 async function printMyEvaluations(){
@@ -1147,58 +1193,9 @@ async function printMyEvaluations(){
    client.from("evaluations").select("*").in("player_id",ids).order("evaluation_date",{ascending:true})
   ]);
   if(p.error)throw p.error;if(e.error)throw e.error;
-  const players=p.data||[],rows=e.data||[];
+  const rows=e.data||[];
   if(!rows.length)throw new Error("Er zijn nog geen evaluaties voor jouw toegewezen speelsters.");
-  const playerMap=new Map(players.map(x=>[x.id,x]));
-  const reportsByPlayer=new Map(),esc=escapeHtml;
-  rows.forEach(row=>{
-   const player=playerMap.get(row.player_id);if(!player)return;
-   const scores=row.scores||{};
-   const groups=Object.entries(CRITERIA).map(([group,items])=>{
-    const subtotal=items.reduce((sum,item)=>sum+(Number(scores[group]?.[item])||0),0);
-    return '<h3>'+esc(group)+' — '+subtotal.toLocaleString("nl-BE",{maximumFractionDigits:1})+' / '+(items.length*10)+'</h3><table><thead><tr><th>Beoordelingscriterium</th><th>Score</th></tr></thead><tbody>'+
-     items.map(item=>'<tr><td>'+esc(item)+'</td><td class="score">'+(Number(scores[group]?.[item])||0).toLocaleString("nl-BE",{maximumFractionDigits:1})+' / 10</td></tr>').join("")+
-     '</tbody></table>';
-   }).join("");
-   const total=Number(row.score_total)||0;
-   const report='<article class="report"><header><h1>SKE GIRLS · SPEELSTEREVALUATIE</h1><p>SK Eernegem · Persoonlijk trainersrapport</p></header>'+
-    '<div class="meta"><div><b>Speelster</b><br>'+esc(player.name)+'</div><div><b>Periode</b><br>'+esc(periodLabel(row.Month||row.month||""))+'</div><div><b>Trainer</b><br>'+esc(row.coach_name||activeCoach.display_name||"")+'</div></div>'+
-    '<div class="summary"><b>TOTAALSCORE: '+total.toLocaleString("nl-BE",{maximumFractionDigits:1})+' / 430 · '+(Number(row.score_percent)||0).toLocaleString("nl-BE",{maximumFractionDigits:1})+'%</b></div>'+
-    groups+'<h3>Aanwezigheden op training en wedstrijden</h3><p class="notes">'+esc(attendanceReport(row.overall))+'</p><h3>Conclusie</h3><p class="notes">'+esc(row.conclusion||"—")+'</p><h3>Aandachtspunten</h3><p class="notes">'+esc(row.attention_points||"—")+'</p></article>';
-   const periodText=periodLabel(row.Month||row.month||"")||"Periode onbekend";
-   const exportKey=player.id+"::"+periodText;
-   if(!reportsByPlayer.has(exportKey))reportsByPlayer.set(exportKey,{name:player.name,period:periodText,reports:[]});
-   reportsByPlayer.get(exportKey).reports.push(report);
-  });
-  if(!reportsByPlayer.size)throw new Error("Er zijn geen evaluaties gekoppeld aan jouw toegewezen speelsters.");
-  const zip=new JSZip();
-  const style='<style>*{box-sizing:border-box}.report{width:770px;background:#fff;font:11px Arial,sans-serif;color:#17243a;page-break-after:always;break-after:page}.report:last-child{page-break-after:auto}.report header{display:block;background:#123b70;color:white;padding:14px 18px;border-bottom:5px solid #f6c945}.report header h1{font-size:19px;margin:0}header p{color:#e6edf7;margin:4px 0 0}.meta{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px 0}.meta div,.summary{background:#f1f5fa;padding:8px;border-radius:5px}h3{font-size:13px;color:#123b70;border-bottom:2px solid #f6c945;padding-bottom:4px;margin:12px 0 6px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:4px 6px;border-bottom:1px solid #dce4ee}th{background:#f1f5fa}.score{text-align:right;width:80px}.summary{margin:12px 0;font-size:13px}.notes{white-space:pre-wrap;margin:5px 0 10px}</style>';
-  let count=0;
-  for(const entry of reportsByPlayer.values()){
-   const safePlayerName=entry.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_").replace(/^_+|_+$/g,"")||"Speelster";
-   const safePeriod=entry.period.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_").replace(/^_+|_+$/g,"")||"Periode";
-   const safeName=safePlayerName+"_"+safePeriod;
-   const renderFrame=document.createElement("iframe");
-   renderFrame.setAttribute("aria-hidden","true");
-   renderFrame.style.cssText="position:fixed;left:0;top:0;width:794px;height:1123px;border:0;opacity:1;transform:scale(0.001);transform-origin:top left;pointer-events:none;z-index:-1;";
-   document.body.appendChild(renderFrame);
-   try{
-    const renderDoc=renderFrame.contentDocument;
-    renderDoc.open();
-    renderDoc.write('<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=794, initial-scale=1">'+style+'</head><body style="margin:0;width:794px;background:#fff">'+entry.reports.join("")+'</body></html>');
-    renderDoc.close();
-    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    const renderTarget=renderDoc.body;
-    const blob=await html2pdf().set({margin:[12,12,12,12],filename:safeName+".pdf",image:{type:"jpeg",quality:0.96},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",logging:false,windowWidth:794,windowHeight:1123,scrollX:0,scrollY:0},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from(renderTarget).outputPdf("blob");
-    if(!blob||blob.size<1500)throw new Error("De PDF voor "+entry.name+" werd leeg aangemaakt. Probeer opnieuw.");
-    zip.file(safeName+".pdf",blob);count++;
-   }finally{renderFrame.remove();}
-  }
-  const blob=await zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:6}});
-  const url=URL.createObjectURL(blob),a=document.createElement("a");
-  a.href=url;a.download="SKE_Girls_mijn_speelsters_evaluaties.zip";document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),30000);
-  message("appNotice",count+" afzonderlijke PDF-bestanden van jouw speelsters zitten in het ZIP-bestand.",false);
+  await downloadEvaluationZip(rows,p.data||[],"SKE_Girls_mijn_evaluaties.zip","{count} persoonlijke evaluatiefiches zitten in het ZIP-bestand.");
  }catch(err){message("appNotice","ZIP-export mislukt: "+(err.message||String(err)),true);}
  finally{btn.disabled=false;btn.textContent="Download mijn evaluaties (ZIP)";}
 }
@@ -1208,69 +1205,14 @@ async function printAllEvaluations(){
  try{
   if(!activeCoach||activeCoach.role!=="admin")throw new Error("Alleen de administrator kan alle beoordelingen downloaden.");
   if(typeof window.JSZip==="undefined"||typeof window.html2pdf==="undefined")throw new Error("De PDF- of ZIP-module kon niet geladen worden. Vernieuw de pagina en probeer opnieuw.");
-  const [p,e,c]=await Promise.all([
+  const [p,e]=await Promise.all([
    client.from("players").select("id,name").order("name"),
-   client.from("evaluations").select("*").order("evaluation_date",{ascending:true}),
-   client.from("evaluation_contributors").select("evaluation_id,coach_name,coach_user_id,saved_at").order("saved_at",{ascending:true})
+   client.from("evaluations").select("*").order("evaluation_date",{ascending:true})
   ]);
-  if(p.error)throw p.error;if(e.error)throw e.error;if(c.error)throw new Error("Trainerregistratie is nog niet geactiveerd. Voer eerst het SQL-bestand evaluation-contributors.sql uit in Supabase. Details: "+c.error.message);
-  const players=p.data||[], rows=e.data||[], contributors=c.data||[];
+  if(p.error)throw p.error;if(e.error)throw e.error;
+  const rows=e.data||[];
   if(!rows.length)throw new Error("Er zijn nog geen beoordelingen om te downloaden.");
-  const playerMap=new Map(players.map(x=>[x.id,x]));
-  const byEvaluation=new Map();
-  contributors.forEach(x=>{if(!byEvaluation.has(x.evaluation_id))byEvaluation.set(x.evaluation_id,[]);byEvaluation.get(x.evaluation_id).push(x.coach_name)});
-  const esc=escapeHtml;
-  const reportsByPlayer=new Map();
-  rows.forEach(row=>{
-   const player=playerMap.get(row.player_id);if(!player)return;
-   const names=[...new Set(byEvaluation.get(row.id)||[])];
-   if(!names.length&&row.coach_name)names.push(row.coach_name+" (oorspronkelijke trainer; historische wijzigingen niet geregistreerd)");
-   const scores=row.scores||{};
-   const groups=Object.entries(CRITERIA).map(([group,items])=>{
-    const subtotal=items.reduce((sum,item)=>sum+(Number(scores[group]?.[item])||0),0);
-    return '<h3>'+esc(group)+' — '+subtotal.toLocaleString("nl-BE",{maximumFractionDigits:1})+' / '+(items.length*10)+'</h3><table><thead><tr><th>Beoordelingscriterium</th><th>Score</th></tr></thead><tbody>'+
-     items.map(item=>'<tr><td>'+esc(item)+'</td><td class="score">'+(Number(scores[group]?.[item])||0).toLocaleString("nl-BE",{maximumFractionDigits:1})+' / 10</td></tr>').join("")+
-     '</tbody></table>';
-   }).join("");
-   const total=Number(row.score_total)||0;
-   const report='<article class="report"><header><h1>SKE GIRLS · SPEELSTEREVALUATIE</h1><p>SK Eernegem · Trainersrapport</p></header>'+
-    '<div class="meta"><div><b>Speelster</b><br>'+esc(player.name)+'</div><div><b>Periode</b><br>'+esc(periodLabel(row.Month||row.month||""))+'</div><div><b>Trainer(s) die bewaard hebben</b><br>'+esc(names.join(", ")||"Niet geregistreerd")+'</div></div>'+
-    '<div class="summary"><b>TOTAALSCORE: '+total.toLocaleString("nl-BE",{maximumFractionDigits:1})+' / 430 · '+(Number(row.score_percent)||0).toLocaleString("nl-BE",{maximumFractionDigits:1})+'%</b></div>'+
-    groups+'<h3>Aanwezigheden op training en wedstrijden</h3><p class="notes">'+esc(attendanceReport(row.overall))+'</p><h3>Conclusie</h3><p class="notes">'+esc(row.conclusion||"—")+'</p><h3>Aandachtspunten</h3><p class="notes">'+esc(row.attention_points||"—")+'</p></article>';
-   const periodText=periodLabel(row.Month||row.month||"")||"Periode onbekend";
-   const exportKey=player.id+"::"+periodText;
-   if(!reportsByPlayer.has(exportKey))reportsByPlayer.set(exportKey,{name:player.name,period:periodText,reports:[]});
-   reportsByPlayer.get(exportKey).reports.push(report);
-  });
-  if(!reportsByPlayer.size)throw new Error("Er zijn geen evaluaties gekoppeld aan bestaande speelsters.");
-  const zip=new JSZip();
-  const style='<style>*{box-sizing:border-box}.report{width:770px;background:#fff;font:11px Arial,sans-serif;color:#17243a;page-break-after:always;break-after:page}.report:last-child{page-break-after:auto}.report header{display:block;background:#123b70;color:white;padding:14px 18px;border-bottom:5px solid #f6c945}.report header h1{font-size:19px;margin:0}header p{color:#e6edf7;margin:4px 0 0}.meta{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px 0}.meta div,.summary{background:#f1f5fa;padding:8px;border-radius:5px}h3{font-size:13px;color:#123b70;border-bottom:2px solid #f6c945;padding-bottom:4px;margin:12px 0 6px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:4px 6px;border-bottom:1px solid #dce4ee}th{background:#f1f5fa}.score{text-align:right;width:80px}.summary{margin:12px 0;font-size:13px}.notes{white-space:pre-wrap;margin:5px 0 10px}</style>';
-  let count=0;
-  for(const entry of reportsByPlayer.values()){
-   const safePlayerName=entry.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_").replace(/^_+|_+$/g,"")||"Speelster";
-   const safePeriod=entry.period.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_").replace(/^_+|_+$/g,"")||"Periode";
-   const safeName=safePlayerName+"_"+safePeriod;
-   const renderFrame=document.createElement("iframe");
-   renderFrame.setAttribute("aria-hidden","true");
-   renderFrame.style.cssText="position:fixed;left:0;top:0;width:794px;height:1123px;border:0;opacity:1;transform:scale(0.001);transform-origin:top left;pointer-events:none;z-index:-1;";
-   document.body.appendChild(renderFrame);
-   try{
-    const renderDoc=renderFrame.contentDocument;
-    renderDoc.open();
-    renderDoc.write('<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=794, initial-scale=1">'+style+'</head><body style="margin:0;width:794px;background:#fff">'+entry.reports.join("")+'</body></html>');
-    renderDoc.close();
-    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    const renderTarget=renderDoc.body;
-    const blob=await html2pdf().set({margin:[12,12,12,12],filename:safeName+".pdf",image:{type:"jpeg",quality:0.96},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",logging:false,windowWidth:794,windowHeight:1123,scrollX:0,scrollY:0},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from(renderTarget).outputPdf("blob");
-    if(!blob||blob.size<1500)throw new Error("De PDF voor "+entry.name+" werd leeg aangemaakt. Probeer opnieuw.");
-    zip.file(safeName+".pdf",blob);count++;
-   }finally{renderFrame.remove();}
-  }
-  const blob=await zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:6}});
-  const url=URL.createObjectURL(blob),a=document.createElement("a");
-  a.href=url;a.download="SKE_Girls_evaluaties_per_speelster.zip";document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),30000);
-  message("appNotice",count+" afzonderlijke PDF-bestanden zitten in het ZIP-bestand.",false);
+  await downloadEvaluationZip(rows,p.data||[],"SKE_Girls_alle_evaluaties.zip","{count} persoonlijke evaluatiefiches zitten in het ZIP-bestand.");
  }catch(err){message("appNotice","ZIP-export mislukt: "+(err.message||String(err)),true);}
  finally{btn.disabled=false;btn.textContent="Alle beoordelingen afdrukken (PDF)";}
 }

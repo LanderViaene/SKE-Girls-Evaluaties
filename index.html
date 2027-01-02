@@ -1158,7 +1158,7 @@ function safeEvaluationFilename(playerName,period){
  const clean=value=>String(value||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_").replace(/^_+|_+$/g,"");
  return (clean(playerName)||"Speelster")+"_"+(clean(period)||"Periode")+".pdf";
 }
-async function downloadEvaluationZip(rows,players,zipFilename,successMessage){
+async function downloadEvaluationZip(rows,players,zipFilename,successMessage,downloadWindow){
  const playerMap=new Map(players.map(player=>[player.id,player]));
  const zip=new JSZip();
  let count=0;
@@ -1173,13 +1173,19 @@ async function downloadEvaluationZip(rows,players,zipFilename,successMessage){
  }
  if(!count)throw new Error("Er zijn geen persoonlijke evaluatiefiches gevonden.");
  const zipBlob=await zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:6}});
- const url=URL.createObjectURL(zipBlob),a=document.createElement("a");
- a.href=url;a.download=zipFilename;document.body.appendChild(a);a.click();a.remove();
- setTimeout(()=>URL.revokeObjectURL(url),30000);
+ const url=URL.createObjectURL(zipBlob);
+ if(downloadWindow&&!downloadWindow.closed){
+  downloadWindow.location.href=url;
+ }else{
+  const a=document.createElement("a");a.href=url;a.download=zipFilename;document.body.appendChild(a);a.click();a.remove();
+ }
+ setTimeout(()=>URL.revokeObjectURL(url),120000);
  message("appNotice",successMessage.replace("{count}",String(count)),false);
 }
 
 async function printMyEvaluations(){
+ const downloadWindow=window.open("about:blank","_blank");
+ if(downloadWindow){downloadWindow.document.write("<p style='font:16px Arial;padding:24px'>Je ZIP-bestand wordt klaargemaakt. Dit venster start zo meteen de download.</p>");}
  const btn=$("exportMyEvaluationsBtn");btn.disabled=true;btn.textContent="ZIP-bestand samenstellen…";
  try{
   if(!activeCoachUserId||!activeCoach||activeCoach.role==="admin")throw new Error("Deze ZIP-export is bedoeld voor gewone coaches.");
@@ -1195,12 +1201,14 @@ async function printMyEvaluations(){
   if(p.error)throw p.error;if(e.error)throw e.error;
   const rows=e.data||[];
   if(!rows.length)throw new Error("Er zijn nog geen evaluaties voor jouw toegewezen speelsters.");
-  await downloadEvaluationZip(rows,p.data||[],"SKE_Girls_mijn_evaluaties.zip","{count} persoonlijke evaluatiefiches zitten in het ZIP-bestand.");
- }catch(err){message("appNotice","ZIP-export mislukt: "+(err.message||String(err)),true);}
+  await downloadEvaluationZip(rows,p.data||[],"SKE_Girls_mijn_evaluaties.zip","{count} persoonlijke evaluatiefiches zitten in het ZIP-bestand.",downloadWindow);
+ }catch(err){if(downloadWindow&&!downloadWindow.closed)downloadWindow.close();message("appNotice","ZIP-export mislukt: "+(err.message||String(err)),true);}
  finally{btn.disabled=false;btn.textContent="Download mijn evaluaties (ZIP)";}
 }
 
 async function printAllEvaluations(){
+ const downloadWindow=window.open("about:blank","_blank");
+ if(downloadWindow){downloadWindow.document.write("<p style='font:16px Arial;padding:24px'>Je ZIP-bestand wordt klaargemaakt. Dit venster start zo meteen de download.</p>");}
  const btn=$("exportAllEvaluationsBtn");btn.disabled=true;btn.textContent="ZIP-bestand samenstellen…";
  try{
   if(!activeCoach||activeCoach.role!=="admin")throw new Error("Alleen de administrator kan alle beoordelingen downloaden.");
@@ -1212,9 +1220,9 @@ async function printAllEvaluations(){
   if(p.error)throw p.error;if(e.error)throw e.error;
   const rows=e.data||[];
   if(!rows.length)throw new Error("Er zijn nog geen beoordelingen om te downloaden.");
-  await downloadEvaluationZip(rows,p.data||[],"SKE_Girls_alle_evaluaties.zip","{count} persoonlijke evaluatiefiches zitten in het ZIP-bestand.");
- }catch(err){message("appNotice","ZIP-export mislukt: "+(err.message||String(err)),true);}
- finally{btn.disabled=false;btn.textContent="Alle beoordelingen afdrukken (PDF)";}
+  await downloadEvaluationZip(rows,p.data||[],"SKE_Girls_alle_evaluaties.zip","{count} persoonlijke evaluatiefiches zitten in het ZIP-bestand.",downloadWindow);
+ }catch(err){if(downloadWindow&&!downloadWindow.closed)downloadWindow.close();message("appNotice","ZIP-export mislukt: "+(err.message||String(err)),true);}
+ finally{btn.disabled=false;btn.textContent="Download alle evaluaties (ZIP)";}
 }
 
 function parseAttendance(raw){

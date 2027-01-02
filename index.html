@@ -871,6 +871,13 @@ async function loadTeamOverview(){
   host.innerHTML=html;
  }catch(error){host.innerHTML='<div class="notice error">Teamoverzicht kon niet worden geladen: '+escapeHtml(error.message)+'</div>';}
 }
+let coachComparisonSortKey="name";
+let coachComparisonSortDirection=1;
+function sortCoachComparison(key){
+ if(coachComparisonSortKey===key)coachComparisonSortDirection*=-1;
+ else{coachComparisonSortKey=key;coachComparisonSortDirection=key==="name"?1:-1;}
+ loadCoachComparison();
+}
 async function loadCoachComparison(){
  const host=$("coachComparisonContent");
  const notice=$("coachComparisonNotice");
@@ -897,33 +904,57 @@ async function loadCoachComparison(){
   if(evalError)throw evalError;
   const byPlayer=new Map((rows||[]).map(row=>[row.player_id,row]));
   const groups=["Wedstrijd","Techniek","Mentaal"];
+  const metrics=players.map(player=>{
+   const row=byPlayer.get(player.id);
+   const attendance=row?parseAttendance(row.overall):null;
+   const metric=(type)=>{
+    if(!attendance)return null;
+    const p=type==="training"?attendance.trainingPresent:attendance.matchPresent;
+    const t=type==="training"?attendance.trainingTotal:attendance.matchTotal;
+    const pn=Number(p),tn=Number(t);
+    return p===null||t===null||p===""||t===""||!Number.isFinite(pn)||!Number.isFinite(tn)||tn<=0||pn<0||pn>tn?null:pn/tn*100;
+   };
+   const scores={};
+   groups.forEach(group=>{
+    const values=row?.scores?.[group]?CRITERIA[group].map(item=>row.scores[group][item]).filter(value=>value!==undefined&&value!==null&&value!=="").map(Number).filter(value=>Number.isFinite(value)):[];
+    scores[group]=values.length?values.reduce((sum,value)=>sum+value,0)/values.length:null;
+   });
+   return {player,row,attendance,training:metric("training"),match:metric("match"),scores};
+  });
+  const sortValue=item=>coachComparisonSortKey==="name"?String(item.player.name||"").toLocaleLowerCase("nl-BE"):coachComparisonSortKey==="training"?item.training:coachComparisonSortKey==="match"?item.match:item.scores[coachComparisonSortKey];
+  metrics.sort((a,b)=>{
+   const av=sortValue(a),bv=sortValue(b);
+   if(av===null&&bv===null)return String(a.player.name||"").localeCompare(String(b.player.name||""),"nl");
+   if(av===null)return 1;if(bv===null)return -1;
+   const cmp=typeof av==="string"?av.localeCompare(bv,"nl"):av-bv;
+   return cmp*coachComparisonSortDirection;
+  });
+  const sortButton=(key,label,sub="")=>{
+   const active=coachComparisonSortKey===key;
+   const arrow=active?(coachComparisonSortDirection===1?"↑":"↓"):"↕";
+   return '<button type="button" onclick="sortCoachComparison(\''+key+'\')" style="border:0;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0;text-align:inherit">'+label+' '+arrow+(sub?'<br><small style="font-weight:400">'+sub+'</small>':"")+'</button>';
+  };
   const attendanceCell=(attendance,type)=>{
    const present=type==="training"?attendance.trainingPresent:attendance.matchPresent;
    const total=type==="training"?attendance.trainingTotal:attendance.matchTotal;
    if(present===null||total===null||present===""||total===""||Number(total)<=0||Number(present)>Number(total))return '<span style="color:#9aa7b7">—</span>';
    return '<strong>'+escapeHtml(String(present)+'/'+String(total))+'</strong><br><span style="color:#16836f;font-size:12px">'+attendancePercent(present,total)+'</span>';
   };
-  let html='<table style="width:100%;min-width:850px;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden"><thead><tr style="background:#edf3fa;color:var(--blue)"><th style="text-align:left;padding:12px">Speelster</th><th style="text-align:center;padding:12px">Trainingen<br><small>Aanwezig / totaal · %</small></th><th style="text-align:center;padding:12px">Wedstrijden<br><small>Aanwezig / totaal · %</small></th>'+groups.map(g=>'<th style="text-align:center;padding:12px">'+g+'</th>').join("")+'</tr></thead><tbody>';
-  players.forEach(player=>{
-   const row=byPlayer.get(player.id);
-   const attendance=row?parseAttendance(row.overall):null;
+  let html='<div style="overflow-x:auto"><table style="width:100%;min-width:850px;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden"><thead><tr style="background:#edf3fa;color:var(--blue)"><th style="text-align:left;padding:12px">'+sortButton("name","Speelster")+'</th><th style="text-align:center;padding:12px">'+sortButton("training","Trainingen","Aanwezig / totaal · %")+'</th><th style="text-align:center;padding:12px">'+sortButton("match","Wedstrijden","Aanwezig / totaal · %")+'</th>'+groups.map(g=>'<th style="text-align:center;padding:12px">'+sortButton(g,g)+'</th>').join("")+'</tr></thead><tbody>';
+  metrics.forEach(item=>{
+   const {player,attendance,scores}=item;
    html+='<tr><td style="padding:11px 12px;border-top:1px solid var(--line);font-weight:700">'+escapeHtml(player.name)+'</td>';
    html+='<td style="text-align:center;padding:11px 12px;border-top:1px solid var(--line)">'+(attendance?attendanceCell(attendance,"training"):'<span style="color:#9aa7b7">—</span>')+'</td>';
    html+='<td style="text-align:center;padding:11px 12px;border-top:1px solid var(--line)">'+(attendance?attendanceCell(attendance,"match"):'<span style="color:#9aa7b7">—</span>')+'</td>';
    groups.forEach(group=>{
+    const average=scores[group];
     let cell='<span style="color:#9aa7b7">—</span>';
-    if(row?.scores?.[group]){
-     const values=CRITERIA[group].map(item=>row.scores[group][item]).filter(value=>value!==undefined&&value!==null&&value!=="").map(Number).filter(value=>Number.isFinite(value));
-     if(values.length){
-      const average=values.reduce((sum,value)=>sum+value,0)/values.length;
-      cell='<strong style="color:'+(average>=8?'#16836f':average>=6?'#17477e':'#a66c00')+'">'+average.toLocaleString("nl-BE",{minimumFractionDigits:1,maximumFractionDigits:1})+'</strong><span style="color:#8795a7"> / 10</span>';
-     }
-    }
+    if(average!==null)cell='<strong style="color:'+(average>=8?'#16836f':average>=6?'#17477e':'#a66c00')+'">'+average.toLocaleString("nl-BE",{minimumFractionDigits:1,maximumFractionDigits:1})+'</strong><span style="color:#8795a7"> / 10</span>';
     html+='<td style="text-align:center;padding:11px 12px;border-top:1px solid var(--line)">'+cell+'</td>';
    });
    html+='</tr>';
   });
-  html+='</tbody></table><p class="small-muted" style="margin-top:9px">Aanwezigheden tonen het aantal aanwezige trainingen/wedstrijden tegenover het totaal, met het automatisch berekende percentage. Een streepje betekent dat er voor deze periode geen evaluatie of geen aanwezigheidsgegevens zijn ingevuld.</p>';
+  html+='</tbody></table></div><p class="small-muted" style="margin-top:9px">Klik op een kolomtitel om te sorteren. Klik nogmaals om de volgorde om te draaien. Bij aanwezigheden wordt gesorteerd op percentage; ontbrekende gegevens staan onderaan. De cijfers zijn gemiddelden van de criteria binnen elk onderdeel.</p>';
   host.innerHTML=html;
  }catch(error){
   host.innerHTML="";

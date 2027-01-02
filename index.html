@@ -1174,15 +1174,21 @@ async function printMyEvaluations(){
   let count=0;
   for(const entry of reportsByPlayer.values()){
    const safeName=entry.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_").replace(/^_+|_+$/g,"")||"Speelster";
-   const wrapper=document.createElement("div");wrapper.innerHTML=style+entry.reports.join("");
-   wrapper.style.cssText="position:fixed;left:0;top:0;width:794px;min-height:1123px;background:#fff;padding:0;z-index:2147483647;opacity:1;pointer-events:none;overflow:visible;";
-   document.body.appendChild(wrapper);
+   const renderFrame=document.createElement("iframe");
+   renderFrame.setAttribute("aria-hidden","true");
+   renderFrame.style.cssText="position:fixed;left:0;top:0;width:794px;height:1123px;border:0;opacity:0;pointer-events:none;z-index:-1;";
+   document.body.appendChild(renderFrame);
    try{
+    const renderDoc=renderFrame.contentDocument;
+    renderDoc.open();
+    renderDoc.write('<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=794, initial-scale=1">'+style+'</head><body style="margin:0;width:794px;background:#fff">'+entry.reports.join("")+'</body></html>');
+    renderDoc.close();
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    const blob=await html2pdf().set({margin:[12,12,12,12],filename:safeName+".pdf",image:{type:"jpeg",quality:0.96},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",logging:false,windowWidth:794,scrollX:0,scrollY:0},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from(wrapper).outputPdf("blob");
+    const renderTarget=renderDoc.body;
+    const blob=await html2pdf().set({margin:[12,12,12,12],filename:safeName+".pdf",image:{type:"jpeg",quality:0.96},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",logging:false,windowWidth:794,windowHeight:1123,scrollX:0,scrollY:0},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from(renderTarget).outputPdf("blob");
     if(!blob||blob.size<1500)throw new Error("De PDF voor "+entry.name+" werd leeg aangemaakt. Probeer opnieuw.");
     zip.file(safeName+".pdf",blob);count++;
-   }finally{wrapper.remove();}
+   }finally{renderFrame.remove();}
   }
   const blob=await zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:6}});
   const url=URL.createObjectURL(blob),a=document.createElement("a");
@@ -1236,16 +1242,21 @@ async function printAllEvaluations(){
   let count=0;
   for(const entry of reportsByPlayer.values()){
    const safeName=entry.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_").replace(/^_+|_+$/g,"")||"Speelster";
-   const wrapper=document.createElement("div");
-   wrapper.innerHTML=style+entry.reports.join("");
-   wrapper.style.cssText="position:fixed;left:0;top:0;width:794px;min-height:1123px;background:#fff;padding:0;z-index:2147483647;opacity:1;pointer-events:none;overflow:visible;";
-   document.body.appendChild(wrapper);
+   const renderFrame=document.createElement("iframe");
+   renderFrame.setAttribute("aria-hidden","true");
+   renderFrame.style.cssText="position:fixed;left:0;top:0;width:794px;height:1123px;border:0;opacity:0;pointer-events:none;z-index:-1;";
+   document.body.appendChild(renderFrame);
    try{
+    const renderDoc=renderFrame.contentDocument;
+    renderDoc.open();
+    renderDoc.write('<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=794, initial-scale=1">'+style+'</head><body style="margin:0;width:794px;background:#fff">'+entry.reports.join("")+'</body></html>');
+    renderDoc.close();
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    const blob=await html2pdf().set({margin:[12,12,12,12],filename:safeName+".pdf",image:{type:"jpeg",quality:0.96},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",logging:false,windowWidth:794,scrollX:0,scrollY:0},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from(wrapper).outputPdf("blob");
+    const renderTarget=renderDoc.body;
+    const blob=await html2pdf().set({margin:[12,12,12,12],filename:safeName+".pdf",image:{type:"jpeg",quality:0.96},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",logging:false,windowWidth:794,windowHeight:1123,scrollX:0,scrollY:0},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from(renderTarget).outputPdf("blob");
     if(!blob||blob.size<1500)throw new Error("De PDF voor "+entry.name+" werd leeg aangemaakt. Probeer opnieuw.");
     zip.file(safeName+".pdf",blob);count++;
-   }finally{wrapper.remove();}
+   }finally{renderFrame.remove();}
   }
   const blob=await zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:6}});
   const url=URL.createObjectURL(blob),a=document.createElement("a");

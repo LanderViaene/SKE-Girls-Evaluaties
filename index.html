@@ -1170,12 +1170,12 @@ async function printMyEvaluations(){
   });
   if(!reportsByPlayer.size)throw new Error("Er zijn geen evaluaties gekoppeld aan jouw toegewezen speelsters.");
   const zip=new JSZip();
-  const style='<style>*{box-sizing:border-box}body{font:11px Arial,sans-serif;color:#17243a;margin:0}.report{page-break-after:always;break-after:page}.report:last-child{page-break-after:auto}header{background:#123b70;color:white;padding:14px 18px;border-bottom:5px solid #f6c945}header h1{font-size:19px;margin:0}header p{color:#e6edf7;margin:4px 0 0}.meta{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px 0}.meta div,.summary{background:#f1f5fa;padding:8px;border-radius:5px}h3{font-size:13px;color:#123b70;border-bottom:2px solid #f6c945;padding-bottom:4px;margin:12px 0 6px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:4px 6px;border-bottom:1px solid #dce4ee}th{background:#f1f5fa}.score{text-align:right;width:80px}.summary{margin:12px 0;font-size:13px}.notes{white-space:pre-wrap;margin:5px 0 10px}</style>';
+  const style='<style>*{box-sizing:border-box}.report{width:770px;background:#fff;font:11px Arial,sans-serif;color:#17243a;page-break-after:always;break-after:page}.report:last-child{page-break-after:auto}.report header{display:block;background:#123b70;color:white;padding:14px 18px;border-bottom:5px solid #f6c945}.report header h1{font-size:19px;margin:0}header p{color:#e6edf7;margin:4px 0 0}.meta{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px 0}.meta div,.summary{background:#f1f5fa;padding:8px;border-radius:5px}h3{font-size:13px;color:#123b70;border-bottom:2px solid #f6c945;padding-bottom:4px;margin:12px 0 6px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:4px 6px;border-bottom:1px solid #dce4ee}th{background:#f1f5fa}.score{text-align:right;width:80px}.summary{margin:12px 0;font-size:13px}.notes{white-space:pre-wrap;margin:5px 0 10px}</style>';
   let count=0;
   for(const entry of reportsByPlayer.values()){
    const safeName=entry.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_").replace(/^_+|_+$/g,"")||"Speelster";
    const wrapper=document.createElement("div");wrapper.innerHTML=style+entry.reports.join("");
-   wrapper.style.cssText="position:absolute;left:0;top:0;width:794px;min-height:1123px;background:#fff;padding:0;z-index:-1;opacity:1;pointer-events:none;";
+   wrapper.style.cssText="position:fixed;left:0;top:0;width:794px;min-height:1123px;background:#fff;padding:0;z-index:2147483647;opacity:1;pointer-events:none;overflow:visible;";
    document.body.appendChild(wrapper);
    try{
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
@@ -1232,13 +1232,13 @@ async function printAllEvaluations(){
   });
   if(!reportsByPlayer.size)throw new Error("Er zijn geen evaluaties gekoppeld aan bestaande speelsters.");
   const zip=new JSZip();
-  const style='<style>*{box-sizing:border-box}body{font:11px Arial,sans-serif;color:#17243a;margin:0}.report{page-break-after:always;break-after:page}.report:last-child{page-break-after:auto}header{background:#123b70;color:white;padding:14px 18px;border-bottom:5px solid #f6c945}header h1{font-size:19px;margin:0}header p{color:#e6edf7;margin:4px 0 0}.meta{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px 0}.meta div,.summary{background:#f1f5fa;padding:8px;border-radius:5px}h3{font-size:13px;color:#123b70;border-bottom:2px solid #f6c945;padding-bottom:4px;margin:12px 0 6px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:4px 6px;border-bottom:1px solid #dce4ee}th{background:#f1f5fa}.score{text-align:right;width:80px}.summary{margin:12px 0;font-size:13px}.notes{white-space:pre-wrap;margin:5px 0 10px}</style>';
+  const style='<style>*{box-sizing:border-box}.report{width:770px;background:#fff;font:11px Arial,sans-serif;color:#17243a;page-break-after:always;break-after:page}.report:last-child{page-break-after:auto}.report header{display:block;background:#123b70;color:white;padding:14px 18px;border-bottom:5px solid #f6c945}.report header h1{font-size:19px;margin:0}header p{color:#e6edf7;margin:4px 0 0}.meta{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px 0}.meta div,.summary{background:#f1f5fa;padding:8px;border-radius:5px}h3{font-size:13px;color:#123b70;border-bottom:2px solid #f6c945;padding-bottom:4px;margin:12px 0 6px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:4px 6px;border-bottom:1px solid #dce4ee}th{background:#f1f5fa}.score{text-align:right;width:80px}.summary{margin:12px 0;font-size:13px}.notes{white-space:pre-wrap;margin:5px 0 10px}</style>';
   let count=0;
   for(const entry of reportsByPlayer.values()){
    const safeName=entry.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_").replace(/^_+|_+$/g,"")||"Speelster";
    const wrapper=document.createElement("div");
    wrapper.innerHTML=style+entry.reports.join("");
-   wrapper.style.cssText="position:absolute;left:0;top:0;width:794px;min-height:1123px;background:#fff;padding:0;z-index:-1;opacity:1;pointer-events:none;";
+   wrapper.style.cssText="position:fixed;left:0;top:0;width:794px;min-height:1123px;background:#fff;padding:0;z-index:2147483647;opacity:1;pointer-events:none;overflow:visible;";
    document.body.appendChild(wrapper);
    try{
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));

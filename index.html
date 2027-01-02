@@ -1344,7 +1344,10 @@ async function saveEvaluation(){
   const optionalPairs=[["evalMinutesPlayed","evalMinutesTotal","Speelminuten"],["evalStartingLineups","evalMatchesTotal","Basisplaatsen"]];
   for(const [firstId,totalId,label] of optionalPairs){
    const first=$(firstId).value.trim(),totalValue=$(totalId).value.trim();
-   if(first!==""&&(!Number.isInteger(Number(first))||!Number.isInteger(Number(totalValue))||Number(first)<0||Number(totalValue)<=0||Number(first)>Number(totalValue))){
+   // Speelminuten en basisplaatsen zijn volledig optioneel. Als het eerste veld leeg is,
+   // slaan we de controle over, ook wanneer het automatische totaal al ingevuld staat.
+   if(first==="")continue;
+   if(!Number.isInteger(Number(first))||!Number.isInteger(Number(totalValue))||Number(first)<0||Number(totalValue)<=0||Number(first)>Number(totalValue)){
     $(firstId).focus();throw new Error("Controleer "+label+": gebruik gehele aantallen en zorg dat het eerste getal niet groter is dan het totaal.");
    }
   }

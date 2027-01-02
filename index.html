@@ -796,7 +796,7 @@ async function renderEvaluation(player,restorePeriod){
   input.value=Number(star.getAttribute("data-score"));
   input.dispatchEvent(new Event("input",{bubbles:true}));
  });
- $("evalTrainingPresent").addEventListener("input",updateAttendancePercent);$("evalTrainingTotal").addEventListener("input",updateAttendancePercent);$("evalMatchPresent").addEventListener("input",updateAttendancePercent);$("evalMatchTotal").addEventListener("input",updateAttendancePercent);$("evalMatchTotal").addEventListener("input",syncTotalMatches);$("saveEval").addEventListener("click",saveEvaluation);
+ $("evalTrainingPresent").addEventListener("input",updateAttendancePercent);$("evalTrainingTotal").addEventListener("input",updateAttendancePercent);$("evalMatchPresent").addEventListener("input",updateAttendancePercent);$("evalMatchPresent").addEventListener("input",syncTotalMatches);$("evalMatchTotal").addEventListener("input",updateAttendancePercent);$("saveEval").addEventListener("click",saveEvaluation);
  panel.addEventListener("input",event=>{if(event.target.id!=="evalMonth")saveEvaluationDraft()});
  panel.addEventListener("change",event=>{if(event.target.id!=="evalMonth")saveEvaluationDraft()});
  updateTotals();
@@ -1222,7 +1222,8 @@ function attendancePercent(p,t){
  return (p/t*100).toLocaleString("nl-BE",{minimumFractionDigits:1,maximumFractionDigits:1})+"%";
 }
 function syncTotalMatches(){
- $("evalMatchesTotal").value=$("evalMatchTotal").value.trim();
+ // Basisplaatsen en totaal speelminuten vertrekken van het aantal effectief bijgewoonde wedstrijden.
+ $("evalMatchesTotal").value=$("evalMatchPresent").value.trim();
  updateTotalMinutes();
 }
 function updateTotalMinutes(){
